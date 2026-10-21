@@ -1,3 +1,5 @@
+import hashlib
+import secrets
 import threading
 import time
 from collections import deque
@@ -10,6 +12,8 @@ from app.core.config import get_settings
 
 BCRYPT_COST = 12
 ACCESS_TOKEN_TTL = timedelta(hours=8)
+# Misafirin hesabı olmadığından oturum düşerse çalışma alanına yalnızca gizli bağlantıyla döner.
+GUEST_TOKEN_TTL = timedelta(days=30)
 JWT_ALGORITHM = "HS256"
 AUTH_COOKIE_NAME = "access_token"
 
@@ -33,21 +37,38 @@ def verify_password_or_dummy(password: str, password_hash: str | None) -> bool:
     return verify_password(password, password_hash)
 
 
-def create_access_token(user_id: int, now: datetime | None = None) -> str:
+def create_access_token(
+    user_id: int, now: datetime | None = None, ttl: timedelta = ACCESS_TOKEN_TTL
+) -> str:
     issued_at = now or datetime.now(UTC)
-    payload = {"sub": str(user_id), "iat": issued_at, "exp": issued_at + ACCESS_TOKEN_TTL}
+    payload = {"sub": str(user_id), "iat": issued_at, "exp": issued_at + ttl}
     secret = get_settings().jwt_secret.get_secret_value()
     return jwt.encode(payload, secret, algorithm=JWT_ALGORITHM)
 
 
-def decode_access_token(token: str) -> int | None:
-    """Geçerli token'daki kullanıcı id'sini döner; süresi dolmuş/bozuk token için None."""
+def decode_access_token_claims(token: str) -> tuple[int, datetime] | None:
+    """Geçerli token'daki (kullanıcı id'si, verilme zamanı); süresi dolmuş/bozuk token için None."""
     secret = get_settings().jwt_secret.get_secret_value()
     try:
         payload = jwt.decode(token, secret, algorithms=[JWT_ALGORITHM])
-        return int(payload["sub"])
-    except (jwt.PyJWTError, KeyError, ValueError):
+        return int(payload["sub"]), datetime.fromtimestamp(int(payload["iat"]), UTC)
+    except (jwt.PyJWTError, KeyError, ValueError, TypeError):
         return None
+
+
+def decode_access_token(token: str) -> int | None:
+    """Geçerli token'daki kullanıcı id'sini döner; süresi dolmuş/bozuk token için None."""
+    claims = decode_access_token_claims(token)
+    return claims[0] if claims else None
+
+
+def generate_access_key() -> str:
+    return secrets.token_urlsafe(32)
+
+
+def hash_access_key(access_key: str) -> str:
+    # Anahtar 256 bit rastgele olduğundan yavaş hash gerekmez; özet aramaya da izin verir.
+    return hashlib.sha256(access_key.encode()).hexdigest()
 
 
 class LoginRateLimiter:
@@ -83,3 +104,5 @@ class LoginRateLimiter:
 login_rate_limiter = LoginRateLimiter()
 # Herkese açık kayıt ucu: başarılı ya da başarısız her deneme sayılır (toplu hesap açmayı keser).
 register_rate_limiter = LoginRateLimiter(max_failures=5)
+# Misafir açma herkese açık: her açılış sayılır.
+guest_rate_limiter = LoginRateLimiter(max_failures=10, window_seconds=3600.0)

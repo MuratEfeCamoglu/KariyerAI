@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Application, AuditLog, Candidate, Job, Note, User
 from app.storage.files import FileStorage
-from tests.conftest import FIXTURES
+from tests.conftest import FIXTURES, RECRUITER_PASSWORD
 
 PDF_BYTES = (FIXTURES / "cv_deniz_arslan.pdf").read_bytes()
 
@@ -120,3 +120,43 @@ def test_recruiter_can_delete_own_candidate(
     assert response.status_code == 204
     assert not storage.path_for(stored_path).exists()
     assert db.scalars(select(AuditLog).where(AuditLog.action == "candidate.delete")).one()
+
+
+@pytest.mark.parametrize(("method", "path", "kwargs"), FOREIGN_REQUESTS)
+def test_guest_cannot_reach_other_workspaces(
+    client: TestClient,
+    foreign_application: Application,
+    db: Session,
+    method: str,
+    path: str,
+    kwargs: dict[str, Any],
+) -> None:
+    assert client.post("/api/auth/guest").status_code == 201
+
+    response = client.request(method, path.format(**_ids(foreign_application, db)), **kwargs)
+
+    assert response.status_code == 404, response.text
+
+
+def test_guest_workspace_hidden_from_other_guest_and_account(
+    client: TestClient, recruiter: User
+) -> None:
+    client.post("/api/auth/guest")
+    job_id = client.post("/api/jobs", json={"title": "Misafir ilanı", "required_skills": ["Go"]})
+    job_id = job_id.json()["id"]
+    check_id = client.post(
+        "/api/cv-checks",
+        data={"criteria": '{"title": "Hedef", "required_skills": ["Go"]}'},
+        files={"file": ("cv.pdf", PDF_BYTES)},
+    ).json()["id"]
+
+    client.cookies.clear()
+    client.post("/api/auth/guest")
+    assert client.get(f"/api/jobs/{job_id}").status_code == 404
+    assert client.get(f"/api/cv-checks/{check_id}").status_code == 404
+    assert client.get("/api/jobs").json() == []
+
+    client.cookies.clear()
+    client.post("/api/auth/login", json={"email": recruiter.email, "password": RECRUITER_PASSWORD})
+    assert client.get(f"/api/jobs/{job_id}").status_code == 404
+    assert client.get(f"/api/cv-checks/{check_id}").status_code == 404

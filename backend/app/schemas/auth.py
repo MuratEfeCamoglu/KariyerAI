@@ -1,6 +1,6 @@
 from pydantic import BaseModel, EmailStr
 
-from app.schemas.user import FullName, Password
+from app.schemas.user import FullName, Password, UserOut
 
 
 class LoginRequest(BaseModel):
@@ -17,3 +17,19 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     full_name: FullName
     password: Password
+
+
+class AccessKeyLogin(BaseModel):
+    # Gizli bağlantı URL'de değil gövdede gelir; sunucu loglarına düşmesin.
+    access_key: str
+
+
+class AccessKeyOut(BaseModel):
+    access_key: str
+
+
+class GuestSession(BaseModel):
+    """Düz erişim anahtarı yalnızca bu yanıtta (ve yenilemede) bir kez döner."""
+
+    user: UserOut
+    access_key: str

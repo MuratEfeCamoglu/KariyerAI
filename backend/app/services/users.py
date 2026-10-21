@@ -14,6 +14,11 @@ def list_users(db: Session) -> list[User]:
     return list(db.scalars(select(User).where(User.email.is_not(None)).order_by(User.id)))
 
 
+def ensure_email_available(db: Session, email: str) -> None:
+    if db.scalar(select(User.id).where(User.email == email.lower())) is not None:
+        raise ConflictError("Bu e-posta adresiyle bir kullanıcı zaten var")
+
+
 def create_user(
     db: Session,
     *,
@@ -24,8 +29,7 @@ def create_user(
     actor_id: int | None,
 ) -> User:
     normalized_email = email.lower()
-    if db.scalar(select(User.id).where(User.email == normalized_email)) is not None:
-        raise ConflictError("Bu e-posta adresiyle bir kullanıcı zaten var")
+    ensure_email_available(db, normalized_email)
 
     user = User(
         email=normalized_email,
