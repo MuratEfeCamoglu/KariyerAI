@@ -1,8 +1,8 @@
 # KariyerAI
 
 ## Proje
-AI destekli, iki taraflı CV değerlendirme aracı. **İşveren tarafı:** CV'leri (PDF/DOCX) okur, yapılandırır, ilan kriterlerine göre 0–100 arası kanıtlı uyum puanı verir ve adayları sıralar; son kararı her zaman İK uzmanı verir, sistem otomatik eleme yapmaz. İK uzmanı kendi kaydolur, admin onaylar; her uzmanın çalışma alanı kapalıdır (başkasının kaydı 404), admin işveren verisini görmez. **İş arayan tarafı:** kayıt olan kişi kendi CV'sini kendi girdiği iş kriterlerine göre değerlendirir ve kanıtlı eksiklik raporu alır.
-- Kapsam, özellikler (F1–F17), veri modeli, API, puanlama formülü: @ISKELET.md (çelişkide ISKELET.md geçerlidir)
+AI destekli, iki taraflı CV değerlendirme aracı. **İşveren tarafı:** CV'leri (PDF/DOCX) okur, yapılandırır, ilan kriterlerine göre 0–100 arası kanıtlı uyum puanı verir ve adayları sıralar; son kararı her zaman İK uzmanı verir, sistem otomatik eleme yapmaz. Kayıt zorunlu değildir: siteyi açan kişi misafir çalışma alanıyla iki tarafı da kullanır, gizli bağlantıyla başka cihazdan döner, isterse hesap açar (admin onayı yok); her çalışma alanı kapalıdır (başkasının kaydı 404), admin kullanıcı verisini görmez, kullanılmayan misafir verisi 30 günde silinir. **İş arayan tarafı:** kişi kendi CV'sini kendi girdiği iş kriterlerine göre değerlendirir ve kanıtlı eksiklik raporu alır.
+- Kapsam, özellikler (F1–F19), veri modeli, API, puanlama formülü: @ISKELET.md (çelişkide ISKELET.md geçerlidir)
 - Agent yetkileri, yasaklar, görev döngüsü, "bitti" tanımı: @AGENT.md
 
 ## Teknoloji Yığını
@@ -17,8 +17,9 @@ AI destekli, iki taraflı CV değerlendirme aracı. **İşveren tarafı:** CV'le
 Backend (`backend/` içinde):
 - Kurulum: `uv sync` → `copy .env.example .env` (macOS/Linux: `cp`) → `uv run alembic upgrade head`
 - İlk admin: `uv run python -m app.cli create-admin --email admin@example.com` (şifre gizli girişle sorulur)
-- Demo verisi: `uv run python -m app.cli seed-demo --owner ik@example.com` (ilan bu onaylı İK uzmanına açılır; `--owner` yoksa ilk onaylı İK; performans testi için: `--applications 500`)
-- İlan aktarma: `uv run python -m app.cli transfer-jobs --from admin@example.com --to ik@example.com` (kaynağın tüm ilanlarını onaylı bir İK uzmanına devreder)
+- Demo verisi: `uv run python -m app.cli seed-demo --owner ik@example.com` (ilan bu kullanıcı hesabına açılır; `--owner` yoksa ilk etkin hesap; performans testi için: `--applications 500`)
+- İlan aktarma: `uv run python -m app.cli transfer-jobs --from admin@example.com --to ik@example.com` (kaynağın tüm ilanlarını etkin bir kullanıcı hesabına devreder)
+- Misafir temizliği: `uv run python -m app.cli purge-guests` (30 gün kullanılmayan hesapsız çalışma alanlarını siler; uygulama bunu açılışta ve 6 saatte bir kendisi de yapar)
 - Geliştirme: `uv run fastapi dev app/main.py` (http://localhost:8000, docs: /docs)
 - Test: `uv run pytest`
 - Lint/format: `uv run ruff check .` ve `uv run ruff format --check .`
@@ -40,7 +41,7 @@ backend'de `ruff check`, `ruff format --check`, `mypy app`, `pytest`; frontend'd
 ## Ortam Değişkenleri (`backend/.env`)
 - `DATABASE_URL=sqlite:///./data/kariyerai.db`
 - `JWT_SECRET` — en az 32 karakter, repoya girmez
-- `LLM_PROVIDER=groq|gemini|fake` ya da öncelik sıralı liste (`gemini,groq`: Gemini kotası dolunca Groq) — `.env.example`'da varsayılan `fake` (anahtarsız çalışır); testlerde her zaman `fake`. Groq ve Gemini hem gerçek hem test verisiyle kullanılır; **Anthropic/Claude API kullanılmaz**. Gerçek aday verisi için KVKK koşulları: ISKELET R3.
+- `LLM_PROVIDER=groq|gemini|fake` ya da öncelik sıralı liste (`gemini,groq`: Gemini kotası dolunca Groq) — `.env.example`'da varsayılan `fake` (anahtarsız çalışır); testlerde her zaman `fake`. Elle çevrimdışı denemede `LLM_PARSE_PROVIDER` ve `LLM_SCORE_PROVIDER` da `fake` yapılmalı; yoksa onlar geçerli olur. Groq ve Gemini hem gerçek hem test verisiyle kullanılır; **Anthropic/Claude API kullanılmaz**. Gerçek aday verisi için KVKK koşulları: ISKELET R3.
 - `GROQ_API_KEY` — yalnızca `.env`'de; `GROQ_MODEL=openai/gpt-oss-120b`
 - `LLM_PARSE_PROVIDER`, `LLM_SCORE_PROVIDER` — isteğe bağlı, aynı biçimde; boşsa `LLM_PROVIDER`. Ayrıştırma ve puanlamayı ayrı sağlayıcı zincirine yönlendirir
 - `GEMINI_API_KEY` — yalnızca `.env`'de; `GEMINI_MODEL=gemini-3.5-flash` (virgülle sıralı liste olabilir; kota model başınadır)

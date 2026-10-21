@@ -1,6 +1,6 @@
 # KariyerAI — Hesapsız Kullanım: Kayıt Olmadan İki Taraf
 
-> Durum: kullanıcı "Geliştir" dedi (2026-10-20); kalan sorular atlandı, §9'daki kararlar benim tahminlerim
+> Durum: uygulandı (2026-10-21, `feat/hesapsiz-kullanim`). Kullanıcı "Geliştir" dedi (2026-10-20); §9'daki kararlar benim tahminlerim
 > Önceki adım: [Çoklu işveren](2026-10-20-coklu-isveren-design.md) (`feat/coklu-isveren`). Bu iş o dalın üstüne kurulur ve onun admin onayı kısmını geri alır.
 > Onaylanınca ISKELET.md (sürüm 1.6), CLAUDE.md ve README güncellenir.
 
