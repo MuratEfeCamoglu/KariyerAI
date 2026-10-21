@@ -304,3 +304,13 @@ def test_old_roles_rejected(admin_client: TestClient, recruiter: User, role: str
     response = admin_client.patch(f"/api/users/{recruiter.id}", json={"role": role})
 
     assert response.status_code == 422
+
+
+def test_admin_cannot_update_guest_404(admin_client: TestClient, guest: User, db: Session) -> None:
+    # Misafirler listede görünmez; yönetilebilir hesap değildir (gizli bağlantıyla admin olmasın).
+    response = admin_client.patch(f"/api/users/{guest.id}", json={"role": "admin"})
+
+    assert response.status_code == 404
+    db.expire_all()
+    refreshed = db.get(User, guest.id)
+    assert refreshed is not None and refreshed.role.value == "member"

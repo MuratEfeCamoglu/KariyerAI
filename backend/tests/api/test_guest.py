@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import AUTH_COOKIE_NAME, GUEST_TOKEN_TTL, create_access_token
 from app.main import app
-from app.models import AuditLog, User
+from app.models import AuditLog, User, UserRole
 from tests.conftest import RECRUITER_PASSWORD
 
 INVALID_LINK = "Bağlantı geçersiz ya da yenilenmiş"
@@ -201,3 +201,14 @@ def test_guest_audit_payloads_never_contain_key(client: TestClient, db: Session)
     assert {"user.guest_create", "user.access_key_rotate", "user.claim"} <= actions
     for log in logs:
         assert key not in str(log.payload) and new_key not in str(log.payload)
+
+
+def test_access_key_never_opens_admin_session(client: TestClient, db: Session) -> None:
+    _, key = _start_guest(client)
+    user = db.scalars(select(User).where(User.email.is_(None))).one()
+    user.role = UserRole.ADMIN
+    db.commit()
+
+    response = _other_client().post("/api/auth/access-key", json={"access_key": key})
+
+    assert response.status_code == 401

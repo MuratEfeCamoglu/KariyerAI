@@ -70,7 +70,9 @@ def update_user(
     password: str | None = None,
 ) -> User:
     user = db.get(User, user_id)
-    if user is None:
+    # Misafir yönetilecek hesap değildir (listede de yok); rolü yükseltilirse gizli bağlantı
+    # yönetici oturumu açardı.
+    if user is None or user.is_guest:
         raise NotFoundError("Kullanıcı bulunamadı")
     if is_active is False and user.id == actor_id:
         raise ValidationError("Kendi hesabınızı pasifleştiremezsiniz")

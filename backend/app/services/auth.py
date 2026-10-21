@@ -102,7 +102,7 @@ def authenticate_access_key(db: Session, *, access_key: str, client_key: str) ->
     if login_rate_limiter.is_blocked(client_key):
         raise TooManyRequestsError(TOO_MANY_LOGINS)
     user = db.scalar(select(User).where(User.access_key_hash == hash_access_key(access_key)))
-    if user is None or not user.is_active or not user.is_guest:
+    if user is None or not user.is_active or not user.is_guest or user.role != UserRole.MEMBER:
         login_rate_limiter.record_failure(client_key)
         raise AuthenticationError(INVALID_ACCESS_KEY)
     audit.record(db, actor_id=user.id, action="auth.login", entity_type="user", entity_id=user.id)
