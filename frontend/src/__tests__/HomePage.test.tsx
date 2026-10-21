@@ -42,6 +42,17 @@ describe("HomePage", () => {
     ).toBeVisible();
   });
 
+  it("misafire de giriş yap ve hesap aç bağlantılarını gösterir", async () => {
+    mockHome(guestUser);
+    renderRoute("/");
+
+    expect(await screen.findByRole("link", { name: "Giriş yap" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    expect(screen.getByRole("link", { name: "Hesap aç" })).toHaveAttribute("href", "/register");
+  });
+
   it("oturumsuzken Adayları değerlendir misafir açar ve ilanlara gider", async () => {
     const fetchMock = mockHome(null);
     const router = renderRoute("/");

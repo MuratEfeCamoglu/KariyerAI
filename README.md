@@ -82,7 +82,7 @@ Kayıt zorunlu değildir. Siteyi açan kişi ana sayfada iki giriş görür: **C
 herkes iki tarafı da kullanır.
 
 - **Başka cihazdan dönmek:** kenar çubuğundaki **Bağlantıyı kopyala** gizli bir çalışma alanı
-  bağlantısı üretir (`/baglanti/...`). Bağlantıyı bilen herkes çalışma alanına girer; her kopyalama
+  bağlantısı üretir (`/baglanti#...`). Bağlantıyı bilen herkes çalışma alanına girer; her kopyalama
   yeni bağlantı üretir ve eskisini geçersiz kılar. Sunucu bağlantının yalnızca özetini saklar.
 - **Hesap açmak (isteğe bağlı):** misafir oturumundayken **Hesap aç** çalışma alanını olduğu gibi
   hesaba çevirir; sonra her cihazdan e-posta ve şifreyle girilir. Yönetici onayı yoktur.

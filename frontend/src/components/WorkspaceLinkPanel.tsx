@@ -20,7 +20,8 @@ export function WorkspaceLinkPanel() {
     setCopied(false);
     rotate.mutate(undefined, {
       onSuccess: ({ access_key }) => {
-        const link = `${window.location.origin}/baglanti/${access_key}`;
+        // Anahtar # kısmında: tarayıcı onu sunucuya göndermez, erişim loglarına düşmez.
+        const link = `${window.location.origin}/baglanti#${access_key}`;
         navigator.clipboard.writeText(link).then(
           () => {
             setManualLink(null);

@@ -72,14 +72,12 @@ export function HomePage() {
         <span className="text-lg font-semibold text-brand-700">KariyerAI</span>
         {!hasAccount && (
           <nav aria-label="Hesap" className="flex items-center gap-2 text-sm font-medium">
-            {!user && (
-              <Link
-                to="/login"
-                className="rounded-md px-3 py-2 text-ink-muted hover:bg-fill-muted hover:text-ink"
-              >
-                Giriş yap
-              </Link>
-            )}
+            <Link
+              to="/login"
+              className="rounded-md px-3 py-2 text-ink-muted hover:bg-fill-muted hover:text-ink"
+            >
+              Giriş yap
+            </Link>
             <Link
               to="/register"
               className="rounded-md border border-line-strong bg-surface px-3 py-2 text-ink hover:bg-fill-muted"

@@ -1,13 +1,15 @@
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import { ApiError } from "../api/client.ts";
 import { useAccessKeyLogin } from "../hooks/useAuth.ts";
 
-/** `/baglanti/:key`: gizli çalışma alanı bağlantısıyla başka cihazdan giriş. */
+/** `/baglanti#<anahtar>` (eski biçim `/baglanti/:key`): gizli bağlantıyla başka cihazdan giriş. */
 export function AccessLinkPage() {
-  const { key = "" } = useParams();
+  const { key: pathKey } = useParams();
+  const { hash } = useLocation();
+  const key = hash.length > 1 ? decodeURIComponent(hash.slice(1)) : (pathKey ?? "");
   const accessKeyLogin = useAccessKeyLogin();
   const navigate = useNavigate();
   const { mutate } = accessKeyLogin;

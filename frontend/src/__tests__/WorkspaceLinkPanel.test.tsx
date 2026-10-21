@@ -49,7 +49,7 @@ describe("WorkspaceLinkPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Bağlantıyı kopyala/ }));
 
     expect(await screen.findByText("Kopyalandı")).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/baglanti/yeni-anahtar`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/baglanti#yeni-anahtar`);
     expect(
       fetchMock.mock.calls.filter(([url]) => url === "/api/auth/access-key/rotate"),
     ).toHaveLength(1);
@@ -63,7 +63,7 @@ describe("WorkspaceLinkPanel", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Bağlantıyı kopyala/ }));
 
     expect(await screen.findByLabelText("Çalışma alanı bağlantın")).toHaveValue(
-      `${window.location.origin}/baglanti/yeni-anahtar`,
+      `${window.location.origin}/baglanti#yeni-anahtar`,
     );
   });
 

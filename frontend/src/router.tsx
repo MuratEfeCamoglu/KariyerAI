@@ -28,6 +28,7 @@ export const routes: RouteObject[] = [
       { path: "/", element: <HomePage /> },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
+      { path: "/baglanti", element: <AccessLinkPage /> },
       { path: "/baglanti/:key", element: <AccessLinkPage /> },
       {
         element: <RequireAuth />,
