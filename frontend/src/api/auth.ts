@@ -1,12 +1,34 @@
-import type { LoginRequest, RegisterRequest, RegisterResult, User } from "../types/user.ts";
+import type {
+  AccessKeyOut,
+  GuestSession,
+  LoginRequest,
+  RegisterRequest,
+  User,
+} from "../types/user.ts";
 import { ApiError, apiFetch } from "./client.ts";
 
 export function login(body: LoginRequest): Promise<User> {
   return apiFetch<User>("/auth/login", { method: "POST", body: JSON.stringify(body) });
 }
 
-export function register(body: RegisterRequest): Promise<RegisterResult> {
-  return apiFetch<RegisterResult>("/auth/register", { method: "POST", body: JSON.stringify(body) });
+export function register(body: RegisterRequest): Promise<User> {
+  return apiFetch<User>("/auth/register", { method: "POST", body: JSON.stringify(body) });
+}
+
+export function startGuest(): Promise<GuestSession> {
+  return apiFetch<GuestSession>("/auth/guest", { method: "POST" });
+}
+
+/** Anahtar URL'de değil gövdede gider; sunucu loglarına düşmesin. */
+export function loginWithAccessKey(accessKey: string): Promise<User> {
+  return apiFetch<User>("/auth/access-key", {
+    method: "POST",
+    body: JSON.stringify({ access_key: accessKey }),
+  });
+}
+
+export function rotateAccessKey(): Promise<AccessKeyOut> {
+  return apiFetch<AccessKeyOut>("/auth/access-key/rotate", { method: "POST" });
 }
 
 export function logout(): Promise<void> {

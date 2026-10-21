@@ -4,17 +4,21 @@ import type { UserRole } from "../types/user.ts";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Admin",
-  recruiter: "İK Uzmanı",
-  seeker: "İş arayan",
+  member: "Kullanıcı",
 };
 
-/** Giriş sonrası ve bilinmeyen adreslerde rolün ana sayfası. */
+/** Giriş sonrası ve bilinmeyen adreslerde rolün ana sayfası; kullanıcı iki girişli ana sayfaya döner. */
 export function homePathFor(role: UserRole): string {
-  if (role === "seeker") return "/cv-checks";
-  return role === "admin" ? "/users" : "/jobs";
+  return role === "admin" ? "/users" : "/";
 }
 
-export const ROLE_OPTIONS: UserRole[] = ["recruiter", "admin"];
+export const ROLE_OPTIONS: UserRole[] = ["member", "admin"];
+
+export const GUEST_LINK_WARNING =
+  "Bu bağlantıyı bilen herkes çalışma alanına girer. Hesapsız çalışma alanları 30 gün kullanılmazsa silinir.";
+
+export const GUEST_RETENTION_NOTE =
+  "Yüklediğin CV'ler yalnızca senin çalışma alanında tutulur; 30 gün kullanılmayan hesapsız çalışma alanları silinir.";
 
 export const MIN_PASSWORD_LENGTH = 10;
 

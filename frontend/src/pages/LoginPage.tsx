@@ -25,7 +25,8 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  if (user) {
+  // Misafir de giriş yapabilir (hesabına geçer); yalnızca hesaplı oturum yönlendirilir.
+  if (user && !user.is_guest) {
     return <Navigate to={redirectTarget(location.state, user.role)} replace />;
   }
 
@@ -107,8 +108,10 @@ export function LoginPage() {
               Kayıt ol
             </Link>
           </p>
-          <p className="mt-2 text-sm text-ink-subtle">
-            İK uzmanları da kaydolabilir; hesaplar yönetici onayıyla açılır.
+          <p className="mt-2 text-sm text-ink-muted">
+            <Link to="/" className="font-medium text-accent-700 hover:underline">
+              Hesapsız devam et
+            </Link>
           </p>
           <p className="mt-2 text-sm text-ink-subtle">
             Şifrenizi mi unuttunuz? Yöneticinize başvurun.

@@ -1,7 +1,15 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { jsonResponse, mockApi, renderRoute, requestBody, seekerUser } from "./testUtils.tsx";
+import {
+  guestUser,
+  jsonResponse,
+  mockApi,
+  recruiterUser,
+  renderRoute,
+  requestBody,
+  seekerUser,
+} from "./testUtils.tsx";
 
 function fillAndSubmit() {
   fireEvent.change(screen.getByLabelText("Ad soyad"), { target: { value: "Can Aday" } });
@@ -15,7 +23,7 @@ describe("RegisterPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("kayıt sonrası iş arayanın değerlendirme sayfasına gider", async () => {
+  it("kayıt sonrası ana sayfaya gider ve hesap türü göndermez", async () => {
     let registered = false;
     const fetchMock = mockApi((method, path) => {
       if (path === "/auth/me") {
@@ -25,49 +33,44 @@ describe("RegisterPage", () => {
         registered = true;
         return jsonResponse(201, seekerUser);
       }
-      if (path === "/cv-checks") return jsonResponse(200, []);
       return undefined;
     });
     const router = renderRoute("/register");
-    await screen.findByRole("heading", { name: "Kayıt ol" });
+    await screen.findByRole("heading", { name: "Hesap aç" });
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
 
     fillAndSubmit();
 
-    expect(await screen.findByRole("heading", { name: "CV Değerlendirmelerim" })).toBeVisible();
-    expect(router.state.location.pathname).toBe("/cv-checks");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
     const call = fetchMock.mock.calls.find(([url]) => url === "/api/auth/register");
     expect(requestBody(call?.[1])).toEqual({
       full_name: "Can Aday",
       email: "aday@example.com",
       password: "aday-sifresi-123",
-      account_type: "seeker",
     });
   });
 
-  it("İşe alım yapıyorum seçilince recruiter kaydı yapar ve onay bekleme mesajını gösterir", async () => {
-    const fetchMock = mockApi((method, path) => {
-      if (path === "/auth/me") return jsonResponse(401, { detail: "x" });
-      if (method === "POST" && path === "/auth/register") {
-        return jsonResponse(202, { status: "pending_approval" });
-      }
-      return undefined;
-    });
+  it("misafir oturumunda çalışma alanının korunacağını söyler", async () => {
+    mockApi((_method, path) => (path === "/auth/me" ? jsonResponse(200, guestUser) : undefined));
     const router = renderRoute("/register");
-    await screen.findByRole("heading", { name: "Kayıt ol" });
-
-    expect(screen.getByRole("radio", { name: "İş arıyorum" })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: "İşe alım yapıyorum" }));
-    fillAndSubmit();
 
     expect(
-      await screen.findByText(
-        "Başvurunuz alındı. Yönetici onayladıktan sonra giriş yapabilirsiniz.",
-      ),
+      await screen.findByRole("heading", { name: "Hesap aç — çalışma alanın korunur" }),
     ).toBeVisible();
-    expect(screen.getByRole("link", { name: "Giriş yap" })).toHaveAttribute("href", "/login");
     expect(router.state.location.pathname).toBe("/register");
-    const call = fetchMock.mock.calls.find(([url]) => url === "/api/auth/register");
-    expect(requestBody(call?.[1])).toMatchObject({ account_type: "recruiter" });
+  });
+
+  it("hesaplı kullanıcıyı ana sayfaya yönlendirir", async () => {
+    mockApi((_method, path) =>
+      path === "/auth/me" ? jsonResponse(200, recruiterUser) : undefined,
+    );
+    const router = renderRoute("/register");
+
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
   });
 
   it("kayıtlı e-postada sunucu mesajını gösterir", async () => {
@@ -79,7 +82,7 @@ describe("RegisterPage", () => {
       return undefined;
     });
     renderRoute("/register");
-    await screen.findByRole("heading", { name: "Kayıt ol" });
+    await screen.findByRole("heading", { name: "Hesap aç" });
 
     fillAndSubmit();
 
@@ -99,7 +102,7 @@ describe("RegisterPage", () => {
       return undefined;
     });
     renderRoute("/register");
-    await screen.findByRole("heading", { name: "Kayıt ol" });
+    await screen.findByRole("heading", { name: "Hesap aç" });
 
     fillAndSubmit();
 

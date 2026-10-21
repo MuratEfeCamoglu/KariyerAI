@@ -128,7 +128,7 @@ export function ApplicationDetailPage() {
               {statusError}
             </p>
           )}
-          {currentUser?.role === "recruiter" && (
+          {currentUser?.role === "member" && (
             <Button
               variant="ghost"
               size="sm"

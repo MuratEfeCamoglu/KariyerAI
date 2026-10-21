@@ -7,7 +7,7 @@ import {
   mockApi,
   recruiterUser,
   renderRoute,
-  seekerUser,
+  guestUser,
 } from "./testUtils.tsx";
 import type { User } from "../types/user.ts";
 
@@ -28,28 +28,46 @@ describe("rota korumaları", () => {
     vi.unstubAllGlobals();
   });
 
-  it("oturumsuz kullanıcıyı korumalı sayfadan girişe yönlendirir", async () => {
+  it("oturumsuz kullanıcıyı korumalı sayfadan ana sayfaya yönlendirir", async () => {
     mockSession(null);
     const router = renderRoute("/jobs");
 
-    expect(await screen.findByRole("heading", { name: "Giriş yap" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/login");
+    expect(await screen.findByRole("button", { name: /Adayları değerlendir/ })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
   });
 
-  it("kök yolu oturumlu kullanıcı için ilanlara yönlendirir", async () => {
+  it("kök yol kullanıcı için ana sayfayı gösterir", async () => {
     mockSession(recruiterUser);
     const router = renderRoute("/");
 
-    expect(await screen.findByRole("heading", { name: "İlanlar" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/jobs");
+    expect(await screen.findByRole("button", { name: /CV'mi geliştir/ })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
   });
 
-  it("admin olmayanı /users sayfasından ilanlara yönlendirir ve menüde göstermez", async () => {
+  it("kullanıcı menüsünde ilanlar ve değerlendirmeler birlikte görünür", async () => {
+    mockSession(recruiterUser);
+    renderRoute("/jobs");
+
+    expect(await screen.findByRole("heading", { name: "İlanlar" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "İlanlar" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "CV Değerlendirmelerim" })).toBeInTheDocument();
+  });
+
+  it("kullanıcı değerlendirmeler sayfasını açar", async () => {
+    mockSession(recruiterUser);
+    const router = renderRoute("/cv-checks");
+
+    expect(await screen.findByRole("heading", { name: "CV Değerlendirmelerim" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/cv-checks");
+  });
+
+  it("admin olmayanı /users sayfasından ana sayfaya yönlendirir ve menüde göstermez", async () => {
     mockSession(recruiterUser);
     const router = renderRoute("/users");
 
-    expect(await screen.findByRole("heading", { name: "İlanlar" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/jobs");
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/");
+    });
     expect(screen.queryByRole("link", { name: "Kullanıcılar" })).not.toBeInTheDocument();
   });
 
@@ -73,10 +91,14 @@ describe("rota korumaları", () => {
     expect(screen.queryByRole("link", { name: "İlanlar" })).not.toBeInTheDocument();
   });
 
-  it("admini /applications/1 sayfasından kullanıcılara yönlendirir", async () => {
+  it("admini /cv-checks ve /applications/1 sayfalarından kullanıcılara yönlendirir", async () => {
     mockSession(adminUser);
-    const router = renderRoute("/applications/1");
+    const router = renderRoute("/cv-checks");
 
+    await waitFor(() => {
+      expect(router.state.location.pathname).toBe("/users");
+    });
+    await router.navigate("/applications/1");
     await waitFor(() => {
       expect(router.state.location.pathname).toBe("/users");
     });
@@ -91,63 +113,29 @@ describe("rota korumaları", () => {
     });
   });
 
-  it("admin menüsünde onay bekleyen sayısı rozeti görünür", async () => {
-    mockApi((_method, path) => {
-      if (path === "/auth/me") return jsonResponse(200, adminUser);
-      if (path === "/users") {
-        return jsonResponse(200, [
-          adminUser,
-          { ...recruiterUser, id: 8, is_approved: false },
-          { ...recruiterUser, id: 9, is_approved: false },
-        ]);
-      }
-      return undefined;
-    });
-    renderRoute("/users");
-
-    expect(await screen.findByLabelText("2 onay bekleyen")).toBeInTheDocument();
-  });
-
-  it("giriş yapmış kullanıcı /login'e gelirse ilanlara gider", async () => {
+  it("hesaplı kullanıcı /login'e gelirse ana sayfaya gider", async () => {
     mockSession(recruiterUser);
     const router = renderRoute("/login");
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/jobs");
+      expect(router.state.location.pathname).toBe("/");
     });
   });
 
-  it("iş arayanı işveren sayfalarından değerlendirmelerine yönlendirir", async () => {
-    mockSession(seekerUser);
-    const router = renderRoute("/jobs");
+  it("misafir giriş sayfasını açabilir", async () => {
+    mockSession(guestUser);
+    const router = renderRoute("/login");
 
-    expect(await screen.findByRole("heading", { name: "CV Değerlendirmelerim" })).toBeVisible();
-    expect(router.state.location.pathname).toBe("/cv-checks");
+    expect(await screen.findByRole("heading", { name: "Giriş yap" })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/login");
   });
 
-  it("iş arayanı /users sayfasından değerlendirmelerine yönlendirir", async () => {
-    mockSession(seekerUser);
-    const router = renderRoute("/users");
+  it("bilinmeyen adres oturumsuzken ana sayfaya gider", async () => {
+    mockSession(null);
+    const router = renderRoute("/yok-boyle-bir-sayfa");
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/cv-checks");
-    });
-  });
-
-  it("İK uzmanını iş arayan sayfasından ilanlara yönlendirir", async () => {
-    mockSession(recruiterUser);
-    const router = renderRoute("/cv-checks");
-
-    expect(await screen.findByRole("heading", { name: "İlanlar" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/jobs");
-  });
-
-  it("kök yolu iş arayan için değerlendirmelere yönlendirir", async () => {
-    mockSession(seekerUser);
-    const router = renderRoute("/");
-
-    await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/cv-checks");
+      expect(router.state.location.pathname).toBe("/");
     });
   });
 });

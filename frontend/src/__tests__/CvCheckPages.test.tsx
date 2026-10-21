@@ -163,6 +163,7 @@ describe("CV değerlendirme sayfaları", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: "CV Değerlendirmelerim" })).toBeInTheDocument();
     });
-    expect(screen.queryByRole("link", { name: "İlanlar" })).not.toBeInTheDocument();
+    // Tek kullanıcı rolü iki tarafı da kullanır.
+    expect(screen.getByRole("link", { name: "İlanlar" })).toBeInTheDocument();
   });
 });

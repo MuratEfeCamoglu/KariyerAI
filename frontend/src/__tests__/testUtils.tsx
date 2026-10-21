@@ -13,7 +13,7 @@ export const adminUser: User = {
   full_name: "Ayşe Yönetici",
   role: "admin",
   is_active: true,
-  is_approved: true,
+  is_guest: false,
   created_at: "2026-10-15T10:00:00Z",
 };
 
@@ -21,9 +21,9 @@ export const recruiterUser: User = {
   id: 2,
   email: "ik@example.com",
   full_name: "Mehmet Uzman",
-  role: "recruiter",
+  role: "member",
   is_active: true,
-  is_approved: true,
+  is_guest: false,
   created_at: "2026-10-15T10:00:00Z",
 };
 
@@ -31,10 +31,20 @@ export const seekerUser: User = {
   id: 3,
   email: "aday@example.com",
   full_name: "Can Aday",
-  role: "seeker",
+  role: "member",
   is_active: true,
-  is_approved: true,
+  is_guest: false,
   created_at: "2026-10-19T10:00:00Z",
+};
+
+export const guestUser: User = {
+  id: 4,
+  email: null,
+  full_name: "",
+  role: "member",
+  is_active: true,
+  is_guest: true,
+  created_at: "2026-10-21T10:00:00Z",
 };
 
 export function jsonResponse(status: number, body?: unknown): Response {

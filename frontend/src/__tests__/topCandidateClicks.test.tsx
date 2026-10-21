@@ -73,8 +73,10 @@ describe("B4: en yüksek puanlı adaya en fazla 3 tıklama", () => {
     fireEvent.change(screen.getByLabelText("Şifre"), { target: { value: "sifre-12345" } });
     fireEvent.click(screen.getByRole("button", { name: "Giriş yap" }));
 
-    // Giriş sonrası ilanlar sayfası açılır; tıklama sayımı buradan başlar.
+    // Giriş sonrası iki girişli ana sayfa açılır; tıklama sayımı buradan başlar.
     let clicks = 0;
+    fireEvent.click(await screen.findByRole("button", { name: /Adayları değerlendir/ }));
+    clicks += 1;
     fireEvent.click(await screen.findByRole("link", { name: "Backend Geliştirici" }));
     clicks += 1;
     const [first] = await screen.findAllByRole("link", { name: /Aday$/ });

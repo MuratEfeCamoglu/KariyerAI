@@ -5,13 +5,14 @@ import { HomeRedirect } from "./components/HomeRedirect.tsx";
 import { RouteError } from "./components/RouteError.tsx";
 import { RequireAdmin } from "./components/RequireAdmin.tsx";
 import { RequireAuth } from "./components/RequireAuth.tsx";
-import { RequireRecruiter } from "./components/RequireRecruiter.tsx";
-import { RequireSeeker } from "./components/RequireSeeker.tsx";
+import { RequireMember } from "./components/RequireMember.tsx";
+import { AccessLinkPage } from "./pages/AccessLinkPage.tsx";
 import { ApplicationDetailPage } from "./pages/ApplicationDetailPage.tsx";
 import { AuditPage } from "./pages/AuditPage.tsx";
 import { CvCheckDetailPage } from "./pages/CvCheckDetailPage.tsx";
 import { CvCheckFormPage } from "./pages/CvCheckFormPage.tsx";
 import { CvChecksPage } from "./pages/CvChecksPage.tsx";
+import { HomePage } from "./pages/HomePage.tsx";
 import { JobDetailPage } from "./pages/JobDetailPage.tsx";
 import { JobFormPage } from "./pages/JobFormPage.tsx";
 import { JobsPage } from "./pages/JobsPage.tsx";
@@ -24,8 +25,10 @@ export const routes: RouteObject[] = [
     // Beklenmeyen hatada boş ekran yerine anlaşılır mesaj.
     errorElement: <RouteError />,
     children: [
+      { path: "/", element: <HomePage /> },
       { path: "/login", element: <LoginPage /> },
       { path: "/register", element: <RegisterPage /> },
+      { path: "/baglanti/:key", element: <AccessLinkPage /> },
       {
         element: <RequireAuth />,
         children: [
@@ -33,13 +36,16 @@ export const routes: RouteObject[] = [
             element: <AppLayout />,
             children: [
               {
-                element: <RequireRecruiter />,
+                element: <RequireMember />,
                 children: [
                   { path: "/jobs", element: <JobsPage /> },
                   { path: "/jobs/new", element: <JobFormPage /> },
                   { path: "/jobs/:id", element: <JobDetailPage /> },
                   { path: "/jobs/:id/edit", element: <JobFormPage /> },
                   { path: "/applications/:id", element: <ApplicationDetailPage /> },
+                  { path: "/cv-checks", element: <CvChecksPage /> },
+                  { path: "/cv-checks/new", element: <CvCheckFormPage /> },
+                  { path: "/cv-checks/:id", element: <CvCheckDetailPage /> },
                 ],
               },
               {
@@ -47,14 +53,6 @@ export const routes: RouteObject[] = [
                 children: [
                   { path: "/users", element: <UsersPage /> },
                   { path: "/audit", element: <AuditPage /> },
-                ],
-              },
-              {
-                element: <RequireSeeker />,
-                children: [
-                  { path: "/cv-checks", element: <CvChecksPage /> },
-                  { path: "/cv-checks/new", element: <CvCheckFormPage /> },
-                  { path: "/cv-checks/:id", element: <CvCheckDetailPage /> },
                 ],
               },
             ],

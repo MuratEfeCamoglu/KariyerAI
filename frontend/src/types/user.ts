@@ -1,12 +1,13 @@
-export type UserRole = "admin" | "recruiter" | "seeker";
+export type UserRole = "admin" | "member";
 
 export interface User {
   id: number;
-  email: string;
+  /** Misafirde (hesapsız çalışma alanı) e-posta yoktur. */
+  email: string | null;
   full_name: string;
   role: UserRole;
   is_active: boolean;
-  is_approved: boolean;
+  is_guest: boolean;
   created_at: string;
 }
 
@@ -29,22 +30,18 @@ export interface UserUpdate {
   password?: string;
 }
 
-export type AccountType = "seeker" | "recruiter";
-
 export interface RegisterRequest {
   email: string;
   full_name: string;
   password: string;
-  account_type: AccountType;
 }
 
-export interface PendingApproval {
-  status: "pending_approval";
+/** Düz erişim anahtarı yalnızca oluşturulduğu yanıtta bir kez gelir. */
+export interface GuestSession {
+  user: User;
+  access_key: string;
 }
 
-/** İş arayan kaydı oturum açar (User); İK kaydı yönetici onayını bekler. */
-export type RegisterResult = User | PendingApproval;
-
-export function isPendingApproval(result: RegisterResult): result is PendingApproval {
-  return "status" in result;
+export interface AccessKeyOut {
+  access_key: string;
 }

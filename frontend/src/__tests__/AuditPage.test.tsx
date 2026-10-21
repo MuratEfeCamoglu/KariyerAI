@@ -59,12 +59,12 @@ describe("AuditPage", () => {
     expect(screen.getByText("Puanlama sonucu", { selector: "td" })).toBeInTheDocument();
   });
 
-  it("admin olmayanı ilanlara yönlendirir", async () => {
+  it("admin olmayanı ana sayfaya yönlendirir", async () => {
     mockSession(recruiterUser);
     const router = renderRoute("/audit");
 
     await waitFor(() => {
-      expect(router.state.location.pathname).toBe("/jobs");
+      expect(router.state.location.pathname).toBe("/");
     });
     expect(screen.queryByRole("link", { name: "Denetim" })).not.toBeInTheDocument();
   });
