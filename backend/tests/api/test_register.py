@@ -14,35 +14,25 @@ def _register(client: TestClient, email: str = "yeni@example.com", **extra: str)
     return client.post("/api/auth/register", json=body)
 
 
-def test_register_creates_seeker_and_sets_cookie(client: TestClient) -> None:
+def test_register_creates_member_and_sets_cookie(client: TestClient) -> None:
     response = _register(client)
 
     assert response.status_code == 201
-    assert response.json()["role"] == "seeker"
+    assert response.json()["role"] == "member"
+    assert response.json()["is_guest"] is False
+    assert "is_approved" not in response.json()
     assert AUTH_COOKIE_NAME in response.cookies
     assert client.get("/api/auth/me").json()["email"] == "yeni@example.com"
 
 
-def test_register_recruiter_is_pending(client: TestClient, db: Session) -> None:
+def test_register_ignores_account_type(client: TestClient, db: Session) -> None:
     response = _register(client, account_type="recruiter")
 
-    assert response.status_code == 202
-    assert response.json() == {"status": "pending_approval"}
-    assert AUTH_COOKIE_NAME not in response.cookies
-    user = db.scalar(select(User).where(User.email == "yeni@example.com"))
-    assert user is not None
-    assert user.role is UserRole.RECRUITER
-    assert user.is_approved is False
-
-
-def test_register_default_is_seeker(client: TestClient, db: Session) -> None:
-    response = _register(client)
-
     assert response.status_code == 201
+    assert AUTH_COOKIE_NAME in response.cookies
     user = db.scalar(select(User).where(User.email == "yeni@example.com"))
     assert user is not None
-    assert user.role is UserRole.SEEKER
-    assert user.is_approved is True
+    assert user.role is UserRole.MEMBER
 
 
 def test_register_ignores_role_field(client: TestClient, db: Session) -> None:
@@ -50,7 +40,7 @@ def test_register_ignores_role_field(client: TestClient, db: Session) -> None:
 
     assert response.status_code == 201
     user = db.scalar(select(User).where(User.email == "yeni@example.com"))
-    assert user is not None and user.role is UserRole.SEEKER
+    assert user is not None and user.role is UserRole.MEMBER
 
 
 def test_register_duplicate_email_409(client: TestClient) -> None:
@@ -84,4 +74,4 @@ def test_register_writes_audit_without_personal_data(client: TestClient, db: Ses
 
     entry = db.scalar(select(AuditLog).where(AuditLog.action == "user.create"))
     assert entry is not None
-    assert entry.payload == {"role": "seeker"}
+    assert entry.payload == {"role": "member"}

@@ -54,7 +54,7 @@ def test_seed_demo_creates_scored_applications_with_files(
     assert candidate.full_name in extract_text(stored, FileKind.DOCX)
 
 
-def test_cli_seed_demo_requires_recruiter(
+def test_cli_seed_demo_requires_member_account(
     monkeypatch: pytest.MonkeyPatch,
     session_factory: sessionmaker[Session],
     capsys: pytest.CaptureFixture[str],
@@ -62,7 +62,7 @@ def test_cli_seed_demo_requires_recruiter(
     monkeypatch.setattr(cli, "SessionLocal", session_factory)
 
     assert cli.main(["seed-demo"]) == 1
-    assert "Önce bir İK hesabı oluşturun" in capsys.readouterr().err
+    assert "Önce bir kullanıcı hesabı oluşturun" in capsys.readouterr().err
 
 
 def test_cli_seed_demo_with_applications_option(

@@ -1,5 +1,3 @@
-from typing import Literal
-
 from pydantic import BaseModel, EmailStr
 
 from app.schemas.user import FullName, Password
@@ -11,16 +9,11 @@ class LoginRequest(BaseModel):
 
 
 class RegisterRequest(BaseModel):
-    """Herkese açık kayıt; rol istekten alınmaz, yalnızca hesap türü seçilir.
+    """Herkese açık kayıt; hesap her zaman `member` açılır.
 
-    `seeker` hemen açılır, `recruiter` yönetici onayı bekler. Admin bu yoldan açılamaz.
+    Rol ya da eski `account_type` gibi fazla alanlar yok sayılır; admin bu yoldan açılamaz.
     """
 
     email: EmailStr
     full_name: FullName
     password: Password
-    account_type: Literal["seeker", "recruiter"] = "seeker"
-
-
-class PendingRegistration(BaseModel):
-    status: Literal["pending_approval"]

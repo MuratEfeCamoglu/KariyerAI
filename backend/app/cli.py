@@ -56,28 +56,26 @@ def _find_user(db: Session, email: str) -> User | None:
     return db.scalar(select(User).where(User.email == email.strip().lower()))
 
 
-def _is_active_recruiter(user: User) -> bool:
-    return user.role == UserRole.RECRUITER and user.is_active and user.is_approved
+def _is_active_member_account(user: User) -> bool:
+    # Misafir e-postayla bulunamaz; yine de koşul açıkça yazılır.
+    return user.role == UserRole.MEMBER and user.is_active and not user.is_guest
 
 
 def seed_demo(applications: int, owner_email: str | None = None) -> int:
     with SessionLocal() as db:
         if owner_email is not None:
             owner = _find_user(db, owner_email)
-            if owner is None or not _is_active_recruiter(owner):
-                print("Sahip etkin ve onaylı bir İK hesabı olmalı", file=sys.stderr)
+            if owner is None or not _is_active_member_account(owner):
+                print("Sahip etkin bir kullanıcı hesabı olmalı", file=sys.stderr)
                 return 1
         else:
             owner = db.scalar(
                 select(User)
-                .where(User.role == UserRole.RECRUITER, User.is_active, User.is_approved)
+                .where(User.role == UserRole.MEMBER, User.is_active, User.email.is_not(None))
                 .order_by(User.id)
             )
             if owner is None:
-                print(
-                    "Önce bir İK hesabı oluşturun: kayıt olup yönetici onayı alın",
-                    file=sys.stderr,
-                )
+                print("Önce bir kullanıcı hesabı oluşturun (kayıt olun)", file=sys.stderr)
                 return 1
         result = demo.seed_demo(db, get_storage(), owner_id=owner.id, applications=applications)
     print(
@@ -94,8 +92,8 @@ def transfer_jobs(from_email: str, to_email: str) -> int:
             print("Kaynak kullanıcı bulunamadı", file=sys.stderr)
             return 1
         target = _find_user(db, to_email)
-        if target is None or not _is_active_recruiter(target):
-            print("Hedef etkin ve onaylı bir İK hesabı olmalı", file=sys.stderr)
+        if target is None or not _is_active_member_account(target):
+            print("Hedef etkin bir kullanıcı hesabı olmalı", file=sys.stderr)
             return 1
         count = jobs_service.transfer_jobs(db, from_user_id=source.id, to_user_id=target.id)
     print(f"{count} ilan devredildi.")
@@ -118,10 +116,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Başvuru sayısı (performans ölçümü için 500)",
     )
     seed_parser.add_argument(
-        "--owner", help="İlanın sahibi İK hesabının e-postası (varsayılan: ilk onaylı İK)"
+        "--owner", help="İlanın sahibi hesabın e-postası (varsayılan: ilk etkin kullanıcı hesabı)"
     )
     transfer_parser = commands.add_parser(
-        "transfer-jobs", help="Bir kullanıcının tüm ilanlarını bir İK uzmanına devreder"
+        "transfer-jobs", help="Bir kullanıcının tüm ilanlarını başka bir hesaba devreder"
     )
     transfer_parser.add_argument("--from", dest="from_email", required=True)
     transfer_parser.add_argument("--to", dest="to_email", required=True)

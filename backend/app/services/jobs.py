@@ -134,7 +134,7 @@ def update_job(
 
 
 def transfer_jobs(db: Session, *, from_user_id: int, to_user_id: int) -> int:
-    """Bir kullanıcının tüm ilanlarını başka bir İK uzmanına devreder; devredilen sayıyı döner."""
+    """Bir kullanıcının tüm ilanlarını başka bir kullanıcıya devreder; devredilen sayıyı döner."""
     jobs = list(db.scalars(select(Job).where(Job.created_by == from_user_id).order_by(Job.id)))
     for job in jobs:
         job.created_by = to_user_id

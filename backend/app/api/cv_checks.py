@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import get_session_factory
-from app.core.deps import DbSession, SeekerUser
+from app.core.deps import DbSession, MemberUser
 from app.models import CVCheck
 from app.schemas.cv_check import CVCheckCriteria, CVCheckListItem, CVCheckOut, QueuedCVCheck
 from app.schemas.job import JobLanguage
@@ -73,7 +73,7 @@ def _detail(check: CVCheck) -> CVCheckOut:
 
 
 @router.get("")
-def list_checks(user: SeekerUser, db: DbSession) -> list[CVCheckListItem]:
+def list_checks(user: MemberUser, db: DbSession) -> list[CVCheckListItem]:
     return [_list_item(check) for check in cv_checks_service.list_checks(db, user.id)]
 
 
@@ -82,7 +82,7 @@ def create_check(
     criteria: Annotated[str, Form(description="Hedef iş kriterleri (JSON)")],
     file: Annotated[UploadFile, File(description="PDF/DOCX, ≤ 5 MB")],
     background_tasks: BackgroundTasks,
-    user: SeekerUser,
+    user: MemberUser,
     db: DbSession,
     storage: StorageDep,
     session_factory: SessionFactoryDep,
@@ -98,7 +98,7 @@ def create_check(
 
 
 @router.get("/{check_id}")
-def get_check(check_id: int, user: SeekerUser, db: DbSession) -> CVCheckOut:
+def get_check(check_id: int, user: MemberUser, db: DbSession) -> CVCheckOut:
     return _detail(cv_checks_service.get_check(db, check_id=check_id, owner_id=user.id))
 
 
@@ -106,7 +106,7 @@ def get_check(check_id: int, user: SeekerUser, db: DbSession) -> CVCheckOut:
 def retry_check(
     check_id: int,
     background_tasks: BackgroundTasks,
-    user: SeekerUser,
+    user: MemberUser,
     db: DbSession,
     session_factory: SessionFactoryDep,
 ) -> QueuedCVCheck:
@@ -116,5 +116,5 @@ def retry_check(
 
 
 @router.delete("/{check_id}", status_code=204)
-def delete_check(check_id: int, user: SeekerUser, db: DbSession, storage: StorageDep) -> None:
+def delete_check(check_id: int, user: MemberUser, db: DbSession, storage: StorageDep) -> None:
     cv_checks_service.delete_check(db, storage, check_id=check_id, owner_id=user.id)

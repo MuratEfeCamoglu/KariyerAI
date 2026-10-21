@@ -18,8 +18,7 @@ def get_current_user(
     user_id = decode_access_token(access_token) if access_token else None
     user = db.get(User, user_id) if user_id is not None else None
     # Pasifleştirilen kullanıcının elindeki token da hemen geçersiz olmalı (F2).
-    # Onaylanmamış hesabın normalde token'ı olmaz; bu ikinci savunma hattıdır.
-    if user is None or not user.is_active or not user.is_approved:
+    if user is None or not user.is_active:
         raise AuthenticationError("Oturum açmanız gerekiyor")
     return user
 
@@ -36,20 +35,11 @@ def require_admin(user: CurrentUser) -> User:
 AdminUser = Annotated[User, Depends(require_admin)]
 
 
-def require_recruiter(user: CurrentUser) -> User:
-    """İşveren uçları yalnızca İK uzmanınındır; admin ve iş arayan 403 alır (yalıtım)."""
-    if user.role != UserRole.RECRUITER:
+def require_member(user: CurrentUser) -> User:
+    """İlan ve CV değerlendirme uçları member'ındır; admin yalnızca hesapları yönetir (403)."""
+    if user.role != UserRole.MEMBER:
         raise PermissionDeniedError("Bu işlem için yetkiniz yok")
     return user
 
 
-RecruiterUser = Annotated[User, Depends(require_recruiter)]
-
-
-def require_seeker(user: CurrentUser) -> User:
-    if user.role != UserRole.SEEKER:
-        raise PermissionDeniedError("Bu işlem için yetkiniz yok")
-    return user
-
-
-SeekerUser = Annotated[User, Depends(require_seeker)]
+MemberUser = Annotated[User, Depends(require_member)]

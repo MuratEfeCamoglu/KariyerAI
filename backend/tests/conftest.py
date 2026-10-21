@@ -113,7 +113,7 @@ def recruiter(db: Session) -> User:
         email="ik@example.com",
         full_name="Mehmet Uzman",
         password=RECRUITER_PASSWORD,
-        role=UserRole.RECRUITER,
+        role=UserRole.MEMBER,
         actor_id=None,
     )
 
@@ -125,7 +125,7 @@ def other_recruiter(db: Session) -> User:
         email="ik2@example.com",
         full_name="Elif Başka",
         password=RECRUITER_PASSWORD,
-        role=UserRole.RECRUITER,
+        role=UserRole.MEMBER,
         actor_id=None,
     )
 
@@ -159,18 +159,15 @@ def foreign_application(db: Session, other_recruiter: User, storage: FileStorage
 
 
 @pytest.fixture
-def pending_recruiter(db: Session) -> User:
-    return users_service.create_user(
-        db,
-        email="bekleyen@example.com",
-        full_name="Deniz Bekler",
-        password=RECRUITER_PASSWORD,
-        role=UserRole.RECRUITER,
-        actor_id=None,
-        is_approved=False,
-    )
+def guest(db: Session) -> User:
+    """E-postası ve şifresi olmayan misafir member satırı."""
+    user = User(email=None, full_name="", password_hash=None, role=UserRole.MEMBER)
+    db.add(user)
+    db.commit()
+    return user
 
 
+# `recruiter`/`seeker` adları tarihsel: ikisi de `member`; testlerde iki tarafı temsil ederler.
 @pytest.fixture
 def seeker(db: Session) -> User:
     return users_service.create_user(
@@ -178,7 +175,7 @@ def seeker(db: Session) -> User:
         email="aday@example.com",
         full_name="Can Aday",
         password=SEEKER_PASSWORD,
-        role=UserRole.SEEKER,
+        role=UserRole.MEMBER,
         actor_id=None,
     )
 

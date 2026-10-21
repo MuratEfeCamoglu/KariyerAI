@@ -19,14 +19,22 @@ EMPLOYER_ENDPOINTS = [
     ("DELETE", "/api/candidates/1"),
 ]
 
+CV_CHECK_ENDPOINTS = [
+    ("GET", "/api/cv-checks"),
+    ("POST", "/api/cv-checks"),
+    ("GET", "/api/cv-checks/1"),
+    ("DELETE", "/api/cv-checks/1"),
+    ("POST", "/api/cv-checks/1/retry"),
+]
+
 ADMIN_ENDPOINTS = [
     ("GET", "/api/users"),
     ("GET", "/api/audit"),
 ]
 
 
-@pytest.mark.parametrize(("method", "path"), EMPLOYER_ENDPOINTS + ADMIN_ENDPOINTS)
-def test_seeker_forbidden_on_staff_endpoints(
+@pytest.mark.parametrize(("method", "path"), ADMIN_ENDPOINTS)
+def test_member_forbidden_on_admin_endpoints(
     seeker_client: TestClient, method: str, path: str
 ) -> None:
     response = seeker_client.request(method, path)
@@ -34,10 +42,18 @@ def test_seeker_forbidden_on_staff_endpoints(
     assert response.status_code == 403, response.text
 
 
-@pytest.mark.parametrize(("method", "path"), EMPLOYER_ENDPOINTS)
-def test_admin_forbidden_on_employer_endpoints(
+@pytest.mark.parametrize(("method", "path"), EMPLOYER_ENDPOINTS + CV_CHECK_ENDPOINTS)
+def test_admin_forbidden_on_member_endpoints(
     admin_client: TestClient, method: str, path: str
 ) -> None:
     response = admin_client.request(method, path)
 
     assert response.status_code == 403, response.text
+
+
+@pytest.mark.parametrize("path", ["/api/jobs", "/api/cv-checks"])
+def test_member_uses_both_sides(seeker_client: TestClient, path: str) -> None:
+    response = seeker_client.get(path)
+
+    assert response.status_code == 200, response.text
+    assert response.json() == []

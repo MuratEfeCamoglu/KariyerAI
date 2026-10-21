@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse
 
-from app.core.deps import DbSession, RecruiterUser
+from app.core.deps import DbSession, MemberUser
 from app.core.errors import NotFoundError
 from app.services import candidates as candidates_service
 from app.storage.files import FileStorage, get_storage
@@ -19,7 +19,7 @@ _MEDIA_TYPES = {
 @router.get("/{candidate_id}/cv")
 def download_cv(
     candidate_id: int,
-    user: RecruiterUser,
+    user: MemberUser,
     db: DbSession,
     storage: Annotated[FileStorage, Depends(get_storage)],
 ) -> FileResponse:
@@ -41,7 +41,7 @@ def download_cv(
 @router.delete("/{candidate_id}", status_code=204)
 def delete_candidate(
     candidate_id: int,
-    user: RecruiterUser,
+    user: MemberUser,
     db: DbSession,
     storage: Annotated[FileStorage, Depends(get_storage)],
 ) -> None:

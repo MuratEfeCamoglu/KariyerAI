@@ -195,9 +195,9 @@ def test_retry_without_error_409(seeker_client: TestClient) -> None:
     assert seeker_client.post(f"/api/cv-checks/{check_id}/retry").status_code == 409
 
 
-def test_staff_cannot_use_cv_checks_403(recruiter_client: TestClient) -> None:
-    assert recruiter_client.get("/api/cv-checks").status_code == 403
-    assert _create(recruiter_client).status_code == 403
+def test_admin_cannot_use_cv_checks_403(admin_client: TestClient) -> None:
+    assert admin_client.get("/api/cv-checks").status_code == 403
+    assert _create(admin_client).status_code == 403
 
 
 def test_unauthenticated_401(client: TestClient) -> None:

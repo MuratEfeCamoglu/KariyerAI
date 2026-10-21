@@ -92,21 +92,32 @@ def test_transfer_jobs_lowercases_emails(db: Session, admin: User, recruiter: Us
     assert cli.main(args) == 0
 
 
-@pytest.mark.parametrize("target", ["admin", "seeker", "pending", "missing"])
-def test_transfer_jobs_rejects_non_recruiter_target(
+def test_transfer_jobs_to_other_member(db: Session, recruiter: User, seeker: User) -> None:
+    job = _make_job(db, recruiter, "İlan")
+
+    assert cli.main(["transfer-jobs", "--from", recruiter.email, "--to", seeker.email]) == 0
+
+    db.expire_all()
+    reloaded = db.get(Job, job.id)
+    assert reloaded is not None
+    assert reloaded.created_by == seeker.id
+
+
+@pytest.mark.parametrize("target", ["admin", "inactive", "missing"])
+def test_transfer_jobs_rejects_non_member_target(
     target: str,
     db: Session,
     admin: User,
     recruiter: User,
     seeker: User,
-    pending_recruiter: User,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     job = _make_job(db, recruiter, "İlan")
+    seeker.is_active = False
+    db.commit()
     emails = {
         "admin": admin.email,
-        "seeker": seeker.email,
-        "pending": pending_recruiter.email,
+        "inactive": seeker.email,
         "missing": "yok@example.com",
     }
 
@@ -140,12 +151,12 @@ def test_seed_demo_uses_owner(
     assert db.scalars(select(Job)).one().created_by == other_recruiter.id
 
 
-def test_seed_demo_defaults_to_first_recruiter(
+def test_seed_demo_defaults_to_first_member(
     monkeypatch: pytest.MonkeyPatch,
     db: Session,
     storage: FileStorage,
     admin: User,
-    pending_recruiter: User,
+    guest: User,
     recruiter: User,
     other_recruiter: User,
 ) -> None:
@@ -156,14 +167,14 @@ def test_seed_demo_defaults_to_first_recruiter(
     assert db.scalars(select(Job)).one().created_by == recruiter.id
 
 
-def test_seed_demo_without_recruiter_fails(
-    admin: User, pending_recruiter: User, capsys: pytest.CaptureFixture[str]
+def test_seed_demo_without_member_account_fails(
+    admin: User, guest: User, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["seed-demo", "--applications", "2"]) == 1
-    assert "Önce bir İK hesabı oluşturun" in capsys.readouterr().err
+    assert "Önce bir kullanıcı hesabı oluşturun" in capsys.readouterr().err
 
 
-def test_seed_demo_rejects_non_recruiter_owner(
+def test_seed_demo_rejects_non_member_owner(
     admin: User, recruiter: User, capsys: pytest.CaptureFixture[str]
 ) -> None:
     assert cli.main(["seed-demo", "--owner", admin.email]) == 1

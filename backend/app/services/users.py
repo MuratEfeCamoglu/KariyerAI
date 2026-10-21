@@ -3,13 +3,15 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.security import hash_password
+from app.models.cv_check import CVCheck
 from app.models.job import Job
 from app.models.user import User, UserRole
 from app.services import audit
 
 
 def list_users(db: Session) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.id)))
+    # Misafirler (e-postasız çalışma alanları) yönetilecek hesap değildir.
+    return list(db.scalars(select(User).where(User.email.is_not(None)).order_by(User.id)))
 
 
 def create_user(
@@ -20,7 +22,6 @@ def create_user(
     password: str,
     role: UserRole,
     actor_id: int | None,
-    is_approved: bool = True,
 ) -> User:
     normalized_email = email.lower()
     if db.scalar(select(User.id).where(User.email == normalized_email)) is not None:
@@ -32,7 +33,6 @@ def create_user(
         password_hash=hash_password(password),
         role=role,
         is_active=True,
-        is_approved=is_approved,
     )
     db.add(user)
     db.flush()
@@ -48,42 +48,11 @@ def create_user(
     return user
 
 
-def approve_user(db: Session, *, user_id: int, actor_id: int) -> User:
-    user = db.get(User, user_id)
-    if user is None:
-        raise NotFoundError("Kullanıcı bulunamadı")
-    if user.is_approved:
-        raise ConflictError("Hesap zaten onaylı")
-    user.is_approved = True
-    audit.record(
-        db,
-        actor_id=actor_id,
-        action="user.approve",
-        entity_type="user",
-        entity_id=user.id,
-        payload={},
-    )
-    db.commit()
-    return user
-
-
-def reject_user(db: Session, *, user_id: int, actor_id: int) -> None:
-    user = db.get(User, user_id)
-    if user is None:
-        raise NotFoundError("Kullanıcı bulunamadı")
-    if user.is_approved:
-        raise ConflictError("Yalnızca onay bekleyen hesaplar reddedilebilir")
-    # Reddedilen kayıt silinir: kişisel veri tutulmaz, aynı e-posta yeniden başvurabilir.
-    db.delete(user)
-    audit.record(
-        db,
-        actor_id=actor_id,
-        action="user.reject",
-        entity_type="user",
-        entity_id=user_id,
-        payload={},
-    )
-    db.commit()
+def _owns_data(db: Session, user_id: int) -> bool:
+    has_job = db.scalar(select(Job.id).where(Job.created_by == user_id).limit(1)) is not None
+    if has_job:
+        return True
+    return db.scalar(select(CVCheck.id).where(CVCheck.owner_id == user_id).limit(1)) is not None
 
 
 def update_user(
@@ -118,16 +87,11 @@ def update_user(
         if not other_admins:
             raise ConflictError("Sistemde en az bir aktif yönetici kalmalı")
 
-    # İlan sahipliği created_by ile belirlenir; rolü düşen kullanıcının ilanları sahipsiz
-    # kalır, bu yüzden önce transfer-jobs ile devredilmeli.
-    if (
-        role is not None
-        and role is not UserRole.RECRUITER
-        and user.role is UserRole.RECRUITER
-        and db.scalar(select(Job.id).where(Job.created_by == user.id).limit(1)) is not None
-    ):
+    # Admin member uçlarına giremez; verisi olan member admin yapılırsa ilanları ve
+    # değerlendirmeleri kimsenin erişemediği kayıtlara dönüşür. Önce transfer-jobs.
+    if role is UserRole.ADMIN and user.role is UserRole.MEMBER and _owns_data(db, user.id):
         raise ConflictError(
-            "İlanı olan İK uzmanının rolü değiştirilemez; önce ilanları aktarın (transfer-jobs)"
+            "Verisi olan kullanıcı yönetici yapılamaz; önce ilanları aktarın (transfer-jobs)"
         )
 
     changes: dict[str, str | bool] = {}
