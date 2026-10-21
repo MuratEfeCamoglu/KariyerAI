@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from sqlalchemy import select
@@ -179,3 +180,27 @@ def test_seed_demo_rejects_non_member_owner(
 ) -> None:
     assert cli.main(["seed-demo", "--owner", admin.email]) == 1
     assert capsys.readouterr().err
+
+
+def test_purge_guests_prints_count(
+    db: Session,
+    storage: FileStorage,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(cli, "get_storage", lambda: storage)
+    db.add(
+        User(
+            email=None,
+            full_name="",
+            password_hash=None,
+            role=UserRole.MEMBER,
+            created_at=datetime.now(UTC) - timedelta(days=45),
+        )
+    )
+    db.commit()
+
+    assert cli.main(["purge-guests"]) == 0
+
+    assert "1 misafir çalışma alanı silindi" in capsys.readouterr().out
+    assert db.scalars(select(User)).all() == []

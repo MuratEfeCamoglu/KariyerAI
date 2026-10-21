@@ -1,11 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, Request, UploadFile
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import get_session_factory
-from app.core.deps import DbSession, MemberUser
+from app.core.deps import DbSession, MemberUser, client_key, ensure_ip_quota
+from app.core.security import upload_ip_quota
 from app.models import ApplicationStatus, ProcessingStatus
 from app.models.job import Job
 from app.schemas.application import (
@@ -173,12 +174,15 @@ def delete_job(job_id: int, user: MemberUser, db: DbSession) -> None:
 def upload_cvs(
     job_id: int,
     files: Annotated[list[UploadFile], File(description="1–20 adet PDF/DOCX, her biri ≤ 5 MB")],
+    request: Request,
     background_tasks: BackgroundTasks,
     user: MemberUser,
     db: DbSession,
     storage: Annotated[FileStorage, Depends(get_storage)],
     session_factory: SessionFactoryDep,
 ) -> UploadResponse | JSONResponse:
+    # Kota aşılacaksa istek bütünüyle reddedilir; hiçbir dosya diske yazılmaz.
+    ensure_ip_quota(upload_ip_quota, request, len(files))
     # Senkron uç: metin çıkarma CPU işidir, thread havuzunda çalışıp event loop'u bloklamasın.
     # Sınırı aşan dosyanın tamamı belleğe alınmaz; 1 bayt fazlası "büyük" demek için yeterli.
     incoming = [
@@ -190,6 +194,7 @@ def upload_cvs(
     results = candidates_service.upload_cvs(
         db, storage, job_id=job_id, files=incoming, actor_id=user.id, owner_id=user.id
     )
+    upload_ip_quota.record(client_key(request), sum(1 for r in results if r.accepted))
     payload = UploadResponse(
         application_ids=[r.application_id for r in results if r.application_id is not None],
         files=[

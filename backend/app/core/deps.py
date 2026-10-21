@@ -1,16 +1,18 @@
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
-from fastapi import Cookie, Depends, Response
+from fastapi import Cookie, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.db import get_db
-from app.core.errors import AuthenticationError, PermissionDeniedError
+from app.core.errors import AuthenticationError, PermissionDeniedError, TooManyRequestsError
 from app.core.security import (
     ACCESS_TOKEN_TTL,
     AUTH_COOKIE_NAME,
     GUEST_TOKEN_TTL,
+    IP_QUOTA_MESSAGE,
+    IpQuota,
     create_access_token,
     decode_access_token_claims,
 )
@@ -20,6 +22,15 @@ DbSession = Annotated[Session, Depends(get_db)]
 
 GUEST_COOKIE_REFRESH_AFTER = timedelta(days=1)
 LAST_SEEN_RESOLUTION = timedelta(hours=1)
+
+
+def client_key(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def ensure_ip_quota(quota: IpQuota, request: Request, amount: int) -> None:
+    if not quota.allows(client_key(request), amount):
+        raise TooManyRequestsError(IP_QUOTA_MESSAGE)
 
 
 def set_session_cookie(response: Response, user: User) -> None:

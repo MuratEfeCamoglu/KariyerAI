@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.db import utc_now
+from app.core.security import IP_QUOTA_MESSAGE, cv_check_ip_quota
 from app.models import Candidate, CVCheck, ProcessingStatus, User
 from app.services.candidates import NO_TEXT
 from app.storage.files import FileStorage
@@ -208,3 +209,13 @@ def test_seeker_check_not_in_staff_tables(seeker_client: TestClient, db: Session
     _create(seeker_client)
 
     assert db.scalar(select(func.count()).select_from(Candidate)) == 0
+
+
+def test_cv_check_over_ip_quota_429(seeker_client: TestClient, storage: FileStorage) -> None:
+    cv_check_ip_quota.record("testclient", 20)
+
+    response = _create(seeker_client)
+
+    assert response.status_code == 429
+    assert response.json()["detail"] == IP_QUOTA_MESSAGE
+    assert not storage.base_dir.exists() or list(storage.base_dir.iterdir()) == []

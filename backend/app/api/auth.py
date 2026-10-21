@@ -1,7 +1,14 @@
 from fastapi import APIRouter, Request, Response
 
 from app.core.config import get_settings
-from app.core.deps import CurrentUser, DbSession, MemberUser, OptionalUser, set_session_cookie
+from app.core.deps import (
+    CurrentUser,
+    DbSession,
+    MemberUser,
+    OptionalUser,
+    client_key,
+    set_session_cookie,
+)
 from app.core.errors import ConflictError
 from app.core.security import AUTH_COOKIE_NAME
 from app.schemas.auth import (
@@ -17,14 +24,10 @@ from app.services import auth as auth_service
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def _client_key(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
-
-
 @router.post("/login")
 def login(body: LoginRequest, request: Request, response: Response, db: DbSession) -> UserOut:
     user = auth_service.authenticate(
-        db, email=body.email, password=body.password, client_key=_client_key(request)
+        db, email=body.email, password=body.password, client_key=client_key(request)
     )
     set_session_cookie(response, user)
     return UserOut.model_validate(user)
@@ -43,7 +46,7 @@ def register(
         email=body.email,
         full_name=body.full_name,
         password=body.password,
-        client_key=_client_key(request),
+        client_key=client_key(request),
         guest=current if current is not None and current.is_guest else None,
     )
     set_session_cookie(response, user)
@@ -56,7 +59,7 @@ def start_guest(
 ) -> GuestSession:
     if current is not None:
         raise ConflictError("Zaten bir oturumunuz var")
-    user, access_key = auth_service.create_guest(db, client_key=_client_key(request))
+    user, access_key = auth_service.create_guest(db, client_key=client_key(request))
     set_session_cookie(response, user)
     return GuestSession(user=UserOut.model_validate(user), access_key=access_key)
 
@@ -66,7 +69,7 @@ def login_with_access_key(
     body: AccessKeyLogin, request: Request, response: Response, db: DbSession
 ) -> UserOut:
     user = auth_service.authenticate_access_key(
-        db, access_key=body.access_key, client_key=_client_key(request)
+        db, access_key=body.access_key, client_key=client_key(request)
     )
     set_session_cookie(response, user)
     return UserOut.model_validate(user)

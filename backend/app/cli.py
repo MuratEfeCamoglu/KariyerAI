@@ -1,6 +1,7 @@
 import argparse
 import getpass
 import sys
+from datetime import UTC, datetime
 
 from pydantic import TypeAdapter
 from pydantic import ValidationError as PydanticValidationError
@@ -11,7 +12,7 @@ from app.core.db import SessionLocal
 from app.core.errors import ConflictError
 from app.models.user import User, UserRole
 from app.schemas.user import Password
-from app.services import demo
+from app.services import demo, retention
 from app.services import jobs as jobs_service
 from app.services import users as users_service
 from app.storage.files import get_storage
@@ -100,6 +101,13 @@ def transfer_jobs(from_email: str, to_email: str) -> int:
     return 0
 
 
+def purge_guests() -> int:
+    with SessionLocal() as db:
+        count = retention.purge_inactive_guests(db, get_storage(), now=datetime.now(UTC))
+    print(f"{count} misafir çalışma alanı silindi.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.cli")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -123,6 +131,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     transfer_parser.add_argument("--from", dest="from_email", required=True)
     transfer_parser.add_argument("--to", dest="to_email", required=True)
+    commands.add_parser(
+        "purge-guests", help="30 gün kullanılmayan hesapsız çalışma alanlarını siler"
+    )
 
     args = parser.parse_args(argv)
     if args.command == "create-admin":
@@ -133,6 +144,8 @@ def main(argv: list[str] | None = None) -> int:
         return seed_demo(args.applications, args.owner)
     if args.command == "transfer-jobs":
         return transfer_jobs(args.from_email, args.to_email)
+    if args.command == "purge-guests":
+        return purge_guests()
     return 2
 
 

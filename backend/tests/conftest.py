@@ -18,7 +18,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core import security
 from app.core.db import create_db_engine, get_db, get_session_factory
-from app.core.security import guest_rate_limiter, login_rate_limiter, register_rate_limiter
+from app.core.security import (
+    cv_check_ip_quota,
+    guest_rate_limiter,
+    login_rate_limiter,
+    register_rate_limiter,
+    upload_ip_quota,
+)
 from app.main import app
 from app.models import (
     Application,
@@ -66,6 +72,8 @@ def _reset_rate_limiter() -> None:
     login_rate_limiter.reset()
     register_rate_limiter.reset()
     guest_rate_limiter.reset()
+    upload_ip_quota.reset()
+    cv_check_ip_quota.reset()
 
 
 @pytest.fixture(autouse=True)

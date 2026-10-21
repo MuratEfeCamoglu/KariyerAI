@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.db import utc_now
+from app.core.security import IP_QUOTA_MESSAGE, upload_ip_quota
 from app.models import Application, AuditLog, Candidate, ProcessingStatus
 from app.storage.files import FileStorage
 from tests.conftest import FIXTURES
@@ -338,3 +339,32 @@ def test_daily_cv_limit_per_owner(
     _bulk_candidates(db, foreign_application.job_id, 100)
 
     assert _upload(recruiter_client, job_id, _distinct_pdfs(1)).status_code == 202
+
+
+# --- IP başına kota (hesapsız kullanım) ---
+
+
+def test_upload_over_ip_quota_429_and_writes_nothing(
+    recruiter_client: TestClient, job_id: int, storage: FileStorage
+) -> None:
+    upload_ip_quota.record("testclient", 199)
+
+    response = _upload(
+        recruiter_client,
+        job_id,
+        [_file("a.pdf", _unique_pdf(1)), _file("b.pdf", _unique_pdf(2))],
+    )
+
+    assert response.status_code == 429
+    assert response.json()["detail"] == IP_QUOTA_MESSAGE
+    assert not storage.base_dir.exists() or list(storage.base_dir.iterdir()) == []
+
+
+def test_accepted_uploads_count_toward_ip_quota(recruiter_client: TestClient, job_id: int) -> None:
+    upload_ip_quota.record("testclient", 198)
+
+    first = _upload(recruiter_client, job_id, [_file("a.pdf", _unique_pdf(1))])
+    second = _upload(recruiter_client, job_id, [_file("b.pdf", _unique_pdf(2))])
+    third = _upload(recruiter_client, job_id, [_file("c.pdf", _unique_pdf(3))])
+
+    assert (first.status_code, second.status_code, third.status_code) == (202, 202, 429)

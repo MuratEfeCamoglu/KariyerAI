@@ -106,3 +106,48 @@ login_rate_limiter = LoginRateLimiter()
 register_rate_limiter = LoginRateLimiter(max_failures=5)
 # Misafir açma herkese açık: her açılış sayılır.
 guest_rate_limiter = LoginRateLimiter(max_failures=10, window_seconds=3600.0)
+
+
+IP_QUOTA_MESSAGE = "Bu ağdan bugün çok fazla istek geldi. Lütfen yarın tekrar deneyin."
+
+
+class IpQuota:
+    """IP başına kayan pencerede kullanım kotası (bellek içi; IP ne DB'ye ne loga yazılır).
+
+    Hesapsız kullanımda kullanıcı başına sınır yeni misafir açılarak aşılabildiği için LLM
+    kotası ağ başına da korunur.
+    """
+
+    def __init__(self, limit: int, window_seconds: float) -> None:
+        self.limit = limit
+        self.window_seconds = window_seconds
+        self._usage: dict[str, deque[tuple[float, int]]] = {}
+        self._lock = threading.Lock()
+
+    def _used(self, key: str, now: float) -> int:
+        entries = self._usage.setdefault(key, deque())
+        while entries and now - entries[0][0] >= self.window_seconds:
+            entries.popleft()
+        return sum(amount for _, amount in entries)
+
+    def allows(self, key: str, amount: int, now: float | None = None) -> bool:
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            return self._used(key, current) + amount <= self.limit
+
+    def record(self, key: str, amount: int, now: float | None = None) -> None:
+        if amount <= 0:
+            return
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            self._used(key, current)
+            self._usage[key].append((current, amount))
+
+    def reset(self) -> None:
+        with self._lock:
+            self._usage.clear()
+
+
+DAY_SECONDS = 24 * 3600.0
+upload_ip_quota = IpQuota(limit=200, window_seconds=DAY_SECONDS)
+cv_check_ip_quota = IpQuota(limit=20, window_seconds=DAY_SECONDS)

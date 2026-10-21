@@ -1,12 +1,13 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.db import get_session_factory
-from app.core.deps import DbSession, MemberUser
+from app.core.deps import DbSession, MemberUser, client_key, ensure_ip_quota
+from app.core.security import cv_check_ip_quota
 from app.models import CVCheck
 from app.schemas.cv_check import CVCheckCriteria, CVCheckListItem, CVCheckOut, QueuedCVCheck
 from app.schemas.job import JobLanguage
@@ -81,6 +82,7 @@ def list_checks(user: MemberUser, db: DbSession) -> list[CVCheckListItem]:
 def create_check(
     criteria: Annotated[str, Form(description="Hedef iş kriterleri (JSON)")],
     file: Annotated[UploadFile, File(description="PDF/DOCX, ≤ 5 MB")],
+    request: Request,
     background_tasks: BackgroundTasks,
     user: MemberUser,
     db: DbSession,
@@ -89,10 +91,12 @@ def create_check(
 ) -> CVCheckListItem:
     # Kriterler dosyadan önce doğrulanır: geçersiz istekte dosya diske hiç yazılmaz.
     parsed_criteria = _parse_criteria(criteria)
+    ensure_ip_quota(cv_check_ip_quota, request, 1)
     incoming = IncomingFile(filename=file.filename or "", data=file.file.read(MAX_FILE_BYTES + 1))
     check = cv_checks_service.create_check(
         db, storage, owner_id=user.id, criteria=parsed_criteria, file=incoming
     )
+    cv_check_ip_quota.record(client_key(request), 1)
     background_tasks.add_task(pipeline.process_cv_check, check.id, session_factory)
     return _list_item(check)
 
