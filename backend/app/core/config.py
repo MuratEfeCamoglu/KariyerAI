@@ -43,6 +43,15 @@ class Settings(BaseSettings):
     def _empty_means_default(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
 
+    @field_validator("llm_provider", "llm_parse_provider", "llm_score_provider", mode="before")
+    @classmethod
+    def _normalize_llm_provider(cls, value: object) -> object:
+        # Barındırma panellerine "Groq" ya da "gemini, groq" yazmak kolay; bu yüzden açılış
+        # başarısız olmamalı.
+        if isinstance(value, str):
+            return value.replace(" ", "").lower()
+        return value
+
     @field_validator("llm_provider", "llm_parse_provider", "llm_score_provider")
     @classmethod
     def _validate_llm_provider(cls, value: str | None) -> str | None:

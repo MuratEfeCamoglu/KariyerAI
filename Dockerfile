@@ -26,10 +26,7 @@ COPY backend/alembic ./alembic
 COPY backend/app ./app
 COPY --from=frontend /app/frontend/dist /app/frontend/dist
 
-# DB ve yüklenen CV'ler bu klasörde; barındırmada kalıcı diske bağlanmalı, yoksa her
-# dağıtımda silinir.
-VOLUME ["/app/backend/data"]
-
+# DB ve yüklenen CV'ler /app/backend/data altında; kalıcı veri için oraya disk bağlanmalı.
 # Giriş sayacı istemci IP'sine göre çalışır; X-Forwarded-For yalnızca barındırmanın iç ağındaki
 # proxy'den kabul edilir, böylece dışarıdan sahte başlıkla sayaç atlatılamaz.
 ENV DATABASE_URL=sqlite:///./data/kariyerai.db \
@@ -41,5 +38,7 @@ ENV DATABASE_URL=sqlite:///./data/kariyerai.db \
 
 EXPOSE 8000
 
+# Hesap kurulumu hatası (ör. kısa şifre) sunucuyu durdurmaz: neden loglarda görünür ve
+# ayar düzeltilip yeniden başlatılınca kurulum tamamlanır.
 # Tek worker: LLM eşzamanlılık sınırı ve giriş sayacı süreç içi bellekte tutulur.
-CMD ["sh", "-c", "mkdir -p data/uploads && alembic upgrade head && python -m app.cli bootstrap-admin && python -m app.cli bootstrap-demo && exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers --workers 1"]
+CMD ["sh", "-c", "mkdir -p data/uploads && alembic upgrade head && { python -m app.cli bootstrap-admin; python -m app.cli bootstrap-demo; true; } && exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers --workers 1"]
