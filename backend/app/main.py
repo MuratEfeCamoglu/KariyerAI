@@ -9,8 +9,10 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import applications, audit, auth, candidates, jobs, users
+from app.core.config import get_settings
 from app.core.db import get_session_factory
 from app.core.errors import DomainError, FieldValidationError, translate_validation_errors
+from app.core.frontend import register_frontend
 from app.services import pipeline
 
 logger = logging.getLogger(__name__)
@@ -89,3 +91,9 @@ app.include_router(audit.router, prefix="/api")
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+# En sonda: arayüzün yakalayıcı rotası API yollarını gölgelememeli.
+_frontend_dist = get_settings().frontend_dist_dir
+if _frontend_dist is not None:
+    register_frontend(app, _frontend_dist)

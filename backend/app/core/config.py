@@ -34,8 +34,11 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./data/uploads")
     # HTTPS arkasında true: oturum cookie'si yalnızca HTTPS ile gönderilir (ISKELET V10).
     cookie_secure: bool = False
+    # Canlıda derlenmiş arayüz klasörü (frontend/dist); doluysa API ile aynı adresten sunulur.
+    # Geliştirmede boş bırakılır, arayüzü Vite sunar.
+    frontend_dist_dir: Path | None = None
 
-    @field_validator("llm_parse_provider", "llm_score_provider", mode="before")
+    @field_validator("llm_parse_provider", "llm_score_provider", "frontend_dist_dir", mode="before")
     @classmethod
     def _empty_means_default(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

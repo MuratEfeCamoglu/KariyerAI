@@ -1,5 +1,6 @@
 import argparse
 import getpass
+import os
 import sys
 
 from pydantic import TypeAdapter
@@ -50,6 +51,46 @@ def create_admin(email: str, full_name: str) -> int:
     return 0
 
 
+def bootstrap_admin() -> int:
+    """Kabuk erişimi olmayan barındırmada ilk yöneticiyi ortam değişkenlerinden oluşturur.
+
+    Her açılışta çalışır; bir yönetici zaten varsa hiçbir şey yapmaz, böylece ADMIN_PASSWORD
+    sonradan değişse bile mevcut hesaba dokunulmaz.
+    """
+    email = os.environ.get("ADMIN_EMAIL", "").strip()
+    password = os.environ.get("ADMIN_PASSWORD", "")
+    with SessionLocal() as db:
+        if db.scalar(select(User.id).where(User.role == UserRole.ADMIN).limit(1)) is not None:
+            print("Yönetici zaten var; ilk yönetici kurulumu atlandı.")
+            return 0
+        if not email or not password:
+            print(
+                "Henüz yönetici yok: ADMIN_EMAIL ve ADMIN_PASSWORD ortam değişkenlerini "
+                "tanımlayın ya da create-admin komutunu kullanın.",
+                file=sys.stderr,
+            )
+            return 0
+        try:
+            _password_adapter.validate_python(password)
+        except PydanticValidationError as exc:
+            print(exc.errors()[0]["msg"].removeprefix("Value error, "), file=sys.stderr)
+            return 1
+        try:
+            user = users_service.create_user(
+                db,
+                email=email,
+                full_name="Yönetici",
+                password=password,
+                role=UserRole.ADMIN,
+                actor_id=None,
+            )
+        except ConflictError as exc:
+            print(exc.detail, file=sys.stderr)
+            return 1
+        print(f"İlk yönetici oluşturuldu (id={user.id})")
+    return 0
+
+
 def seed_demo(applications: int) -> int:
     with SessionLocal() as db:
         owner = db.scalar(
@@ -72,6 +113,10 @@ def main(argv: list[str] | None = None) -> int:
     admin_parser = commands.add_parser("create-admin", help="İlk yönetici hesabını oluşturur")
     admin_parser.add_argument("--email", required=True)
     admin_parser.add_argument("--name", default="Yönetici", help="Görünen ad")
+    commands.add_parser(
+        "bootstrap-admin",
+        help="Yönetici yoksa ADMIN_EMAIL/ADMIN_PASSWORD ile oluşturur (canlı ortam açılışı)",
+    )
     seed_parser = commands.add_parser(
         "seed-demo", help="Demo ilanı ve sentetik başvurular (LLM çağrısı yapmaz)"
     )
@@ -85,6 +130,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "create-admin":
         return create_admin(args.email, args.name)
+    if args.command == "bootstrap-admin":
+        return bootstrap_admin()
     if args.command == "seed-demo":
         if args.applications < 1:
             parser.error("--applications en az 1 olmalı")

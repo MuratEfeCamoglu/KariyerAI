@@ -1,0 +1,32 @@
+# Render Blueprint: Render panelinde "New → Blueprint" ile bu repo seçilince servis kurulur.
+# Ayrıntılı adımlar: docs/CANLIYA-ALMA.md
+services:
+  - type: web
+    name: kariyerai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Kalıcı disk ücretsiz planda yok; disk olmadan DB ve CV'ler her dağıtımda silinir.
+    plan: starter
+    region: frankfurt
+    healthCheckPath: /api/health
+    disk:
+      name: kariyerai-data
+      mountPath: /app/backend/data
+      sizeGB: 1
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # groq | gemini | gemini,groq — anahtarı aşağıya girin. Anahtarsız denemek için: fake
+      - key: LLM_PROVIDER
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      # İlk açılışta yönetici yoksa bu bilgilerle oluşturulur; sonra ADMIN_PASSWORD silinebilir.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

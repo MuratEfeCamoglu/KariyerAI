@@ -23,6 +23,7 @@ alıntı** bulunur.
 - [Ekranlar](#ekranlar)
 - [Puan nasıl hesaplanır?](#puan-nasıl-hesaplanır)
 - [Hızlı başlangıç](#hızlı-başlangıç)
+- [Canlıya alma](#canlıya-alma)
 - [Yapay zekâ sağlayıcısı](#yapay-zekâ-sağlayıcısı)
 - [Gizlilik ve KVKK](#gizlilik-ve-kvkk)
 - [Ölçümler](#ölçümler)
@@ -170,6 +171,18 @@ kullanıcılarını **Kullanıcılar** sayfasından ekleyebilirsiniz.
 Varsayılan ayarda (`LLM_PROVIDER=fake`) uygulama **API anahtarı olmadan** çalışır. Bu sahte istemci
 gerçek bir ayrıştırıcı değildir; denemek ve test etmek içindir. Gerçek CV'ler için aşağıdaki
 sağlayıcılardan birini ayarlayın.
+
+---
+
+## Canlıya alma
+
+Uygulamayı başkalarının internetten kullanabileceği hâle getirmek için repo kökünde bir
+`Dockerfile` (arayüz + API tek imajda, tek adreste) ve Render için `render.yaml` bulunur.
+Render'da **New → Blueprint** ile repoyu seçip API anahtarını ve ilk yönetici bilgilerini girmek
+yeterlidir; HTTPS ve kalıcı disk otomatik kurulur.
+
+Adım adım anlatım, ortam değişkenleri ve canlıya almadan önceki KVKK kontrol listesi:
+**[docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md)**.
 
 ---
 
