@@ -3,12 +3,20 @@ from sqlalchemy.orm import Session
 
 from app.core.errors import ConflictError, NotFoundError, ValidationError
 from app.core.security import hash_password
+from app.models.cv_check import CVCheck
+from app.models.job import Job
 from app.models.user import User, UserRole
 from app.services import audit
 
 
 def list_users(db: Session) -> list[User]:
-    return list(db.scalars(select(User).order_by(User.id)))
+    # Misafirler (e-postasız çalışma alanları) yönetilecek hesap değildir.
+    return list(db.scalars(select(User).where(User.email.is_not(None)).order_by(User.id)))
+
+
+def ensure_email_available(db: Session, email: str) -> None:
+    if db.scalar(select(User.id).where(User.email == email.lower())) is not None:
+        raise ConflictError("Bu e-posta adresiyle bir kullanıcı zaten var")
 
 
 def create_user(
@@ -21,8 +29,7 @@ def create_user(
     actor_id: int | None,
 ) -> User:
     normalized_email = email.lower()
-    if db.scalar(select(User.id).where(User.email == normalized_email)) is not None:
-        raise ConflictError("Bu e-posta adresiyle bir kullanıcı zaten var")
+    ensure_email_available(db, normalized_email)
 
     user = User(
         email=normalized_email,
@@ -45,6 +52,13 @@ def create_user(
     return user
 
 
+def _owns_data(db: Session, user_id: int) -> bool:
+    has_job = db.scalar(select(Job.id).where(Job.created_by == user_id).limit(1)) is not None
+    if has_job:
+        return True
+    return db.scalar(select(CVCheck.id).where(CVCheck.owner_id == user_id).limit(1)) is not None
+
+
 def update_user(
     db: Session,
     *,
@@ -56,7 +70,9 @@ def update_user(
     password: str | None = None,
 ) -> User:
     user = db.get(User, user_id)
-    if user is None:
+    # Misafir yönetilecek hesap değildir (listede de yok); rolü yükseltilirse gizli bağlantı
+    # yönetici oturumu açardı.
+    if user is None or user.is_guest:
         raise NotFoundError("Kullanıcı bulunamadı")
     if is_active is False and user.id == actor_id:
         raise ValidationError("Kendi hesabınızı pasifleştiremezsiniz")
@@ -76,6 +92,13 @@ def update_user(
         )
         if not other_admins:
             raise ConflictError("Sistemde en az bir aktif yönetici kalmalı")
+
+    # Admin member uçlarına giremez; verisi olan member admin yapılırsa ilanları ve
+    # değerlendirmeleri kimsenin erişemediği kayıtlara dönüşür. Önce transfer-jobs.
+    if role is UserRole.ADMIN and user.role is UserRole.MEMBER and _owns_data(db, user.id):
+        raise ConflictError(
+            "Verisi olan kullanıcı yönetici yapılamaz; önce ilanları aktarın (transfer-jobs)"
+        )
 
     changes: dict[str, str | bool] = {}
     if full_name is not None:

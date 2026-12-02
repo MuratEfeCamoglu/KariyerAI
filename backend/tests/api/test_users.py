@@ -3,14 +3,15 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import AuditLog, User
+from app.models import AuditLog, CVCheck, Job, User
+from app.models.job import EducationLevel, JobStatus
 from tests.conftest import RECRUITER_PASSWORD, LoginFn
 
 NEW_USER = {
     "email": "Yeni@Example.com",
     "full_name": "Zeynep Yeni",
     "password": "gecici-sifre-1",
-    "role": "recruiter",
+    "role": "member",
 }
 
 
@@ -46,7 +47,7 @@ def test_admin_creates_user_who_can_login(admin_client: TestClient, db: Session)
     assert response.status_code == 201
     created = response.json()
     assert created["email"] == "yeni@example.com"
-    assert created["role"] == "recruiter"
+    assert created["role"] == "member"
     assert created["is_active"] is True
 
     stored = db.get(User, created["id"])
@@ -55,7 +56,7 @@ def test_admin_creates_user_who_can_login(admin_client: TestClient, db: Session)
     assert NEW_USER["password"] not in stored.password_hash
 
     audit_entry = db.scalars(select(AuditLog).where(AuditLog.action == "user.create")).all()[-1]
-    assert audit_entry.payload == {"role": "recruiter"}
+    assert audit_entry.payload == {"role": "member"}
 
 
 def test_create_user_rejects_short_password(admin_client: TestClient) -> None:
@@ -143,11 +144,33 @@ def test_update_unknown_user_returns_404(admin_client: TestClient) -> None:
     assert response.status_code == 404
 
 
+# --- Admin onayının kaldırılması ve misafirler ---
+
+
+def test_list_users_excludes_guests(
+    admin_client: TestClient, admin: User, recruiter: User, guest: User
+) -> None:
+    response = admin_client.get("/api/users")
+
+    assert [u["id"] for u in response.json()] == [admin.id, recruiter.id]
+    assert all(u["is_guest"] is False for u in response.json())
+    assert all("is_approved" not in u for u in response.json())
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_approve_reject_endpoints_removed(
+    admin_client: TestClient, recruiter: User, action: str
+) -> None:
+    response = admin_client.post(f"/api/users/{recruiter.id}/{action}")
+
+    assert response.status_code in (404, 405)
+
+
 # --- Son aktif yöneticinin korunması ---
 
 
 def test_last_admin_cannot_demote_self(admin_client: TestClient, admin: User) -> None:
-    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "recruiter"})
+    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "member"})
 
     assert response.status_code == 409
     assert response.json() == {"detail": "Sistemde en az bir aktif yönetici kalmalı"}
@@ -158,10 +181,10 @@ def test_admin_can_be_demoted_when_another_active_admin_exists(
 ) -> None:
     admin_client.patch(f"/api/users/{recruiter.id}", json={"role": "admin"})
 
-    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "recruiter"})
+    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "member"})
 
     assert response.status_code == 200
-    assert response.json()["role"] == "recruiter"
+    assert response.json()["role"] == "member"
 
 
 def test_inactive_admins_do_not_count_as_remaining_admins(
@@ -171,7 +194,7 @@ def test_inactive_admins_do_not_count_as_remaining_admins(
     admin_client.patch(f"/api/users/{recruiter.id}", json={"role": "admin"})
     admin_client.patch(f"/api/users/{recruiter.id}", json={"is_active": False})
 
-    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "recruiter"})
+    response = admin_client.patch(f"/api/users/{admin.id}", json={"role": "member"})
 
     assert response.status_code == 409
 
@@ -185,4 +208,109 @@ def test_other_admin_cannot_deactivate_last_active_admin(
     assert second.patch(f"/api/users/{admin.id}", json={"is_active": False}).status_code == 200
 
     db.expire_all()
-    assert second.patch(f"/api/users/{recruiter.id}", json={"role": "recruiter"}).status_code == 409
+    assert second.patch(f"/api/users/{recruiter.id}", json={"role": "member"}).status_code == 409
+
+
+def _add_job(db: Session, owner: User) -> None:
+    db.add(
+        Job(
+            title="Eski ilan",
+            required_skills=["Python"],
+            min_education=EducationLevel.NONE,
+            status=JobStatus.OPEN,
+            created_by=owner.id,
+        )
+    )
+    db.commit()
+
+
+DATA_OWNER_CONFLICT = (
+    "Verisi olan kullanıcı yönetici yapılamaz; önce ilanları aktarın (transfer-jobs)"
+)
+
+
+def _add_cv_check(db: Session, owner: User) -> None:
+    db.add(
+        CVCheck(
+            owner_id=owner.id,
+            title="Hedef iş",
+            required_skills=["Python"],
+            min_education=EducationLevel.NONE,
+            original_filename="cv.pdf",
+            stored_path="x.pdf",
+            file_hash="a" * 64,
+            cv_text="metin",
+        )
+    )
+    db.commit()
+
+
+def test_member_with_jobs_cannot_become_admin(
+    admin_client: TestClient, db: Session, recruiter: User
+) -> None:
+    _add_job(db, recruiter)
+
+    response = admin_client.patch(f"/api/users/{recruiter.id}", json={"role": "admin"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == DATA_OWNER_CONFLICT
+    db.refresh(recruiter)
+    assert recruiter.role.value == "member"
+
+
+def test_member_with_cv_checks_cannot_become_admin(
+    admin_client: TestClient, db: Session, seeker: User
+) -> None:
+    _add_cv_check(db, seeker)
+
+    response = admin_client.patch(f"/api/users/{seeker.id}", json={"role": "admin"})
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == DATA_OWNER_CONFLICT
+
+
+def test_member_with_jobs_can_still_be_deactivated(
+    admin_client: TestClient, db: Session, recruiter: User
+) -> None:
+    _add_job(db, recruiter)
+
+    response = admin_client.patch(f"/api/users/{recruiter.id}", json={"is_active": False})
+
+    assert response.status_code == 200
+
+
+def test_member_with_jobs_other_updates_ok(
+    admin_client: TestClient, db: Session, recruiter: User
+) -> None:
+    _add_job(db, recruiter)
+
+    response = admin_client.patch(
+        f"/api/users/{recruiter.id}", json={"role": "member", "full_name": "Yeni Ad"}
+    )
+
+    assert response.status_code == 200
+    assert response.json()["full_name"] == "Yeni Ad"
+
+
+def test_member_without_data_becomes_admin(admin_client: TestClient, recruiter: User) -> None:
+    response = admin_client.patch(f"/api/users/{recruiter.id}", json={"role": "admin"})
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "admin"
+
+
+@pytest.mark.parametrize("role", ["recruiter", "seeker"])
+def test_old_roles_rejected(admin_client: TestClient, recruiter: User, role: str) -> None:
+    response = admin_client.patch(f"/api/users/{recruiter.id}", json={"role": role})
+
+    assert response.status_code == 422
+
+
+def test_admin_cannot_update_guest_404(admin_client: TestClient, guest: User, db: Session) -> None:
+    # Misafirler listede görünmez; yönetilebilir hesap değildir (gizli bağlantıyla admin olmasın).
+    response = admin_client.patch(f"/api/users/{guest.id}", json={"role": "admin"})
+
+    assert response.status_code == 404
+    db.expire_all()
+    refreshed = db.get(User, guest.id)
+    assert refreshed is not None and refreshed.role.value == "member"

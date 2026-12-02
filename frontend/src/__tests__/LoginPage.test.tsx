@@ -14,7 +14,21 @@ describe("LoginPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("başarılı girişte ilanlar sayfasına yönlendirir", async () => {
+  it("hesapsız devam bağlantısını ve kayıt bağlantısını gösterir", async () => {
+    mockApi((_method, path) => {
+      if (path === "/auth/me") return jsonResponse(401, { detail: "x" });
+      return undefined;
+    });
+    renderRoute("/login");
+
+    await screen.findByRole("heading", { name: "Giriş yap" });
+    expect(screen.getByRole("link", { name: "Hesapsız devam et" })).toHaveAttribute("href", "/");
+    expect(screen.getByText(/Hesabın yok mu\?/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Kayıt ol" })).toBeInTheDocument();
+    expect(screen.queryByText(/yönetici onayıyla/)).not.toBeInTheDocument();
+  });
+
+  it("başarılı girişte ana sayfaya yönlendirir", async () => {
     let loggedIn = false;
     const fetchMock = mockApi((method, path) => {
       if (path === "/auth/me") {
@@ -31,8 +45,8 @@ describe("LoginPage", () => {
     await screen.findByRole("heading", { name: "Giriş yap" });
     fillAndSubmit("ik@example.com", "dogru-sifre-123");
 
-    expect(await screen.findByRole("heading", { name: "İlanlar" })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe("/jobs");
+    expect(await screen.findByRole("button", { name: /Adayları değerlendir/ })).toBeVisible();
+    expect(router.state.location.pathname).toBe("/");
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/auth/login",
       expect.objectContaining({

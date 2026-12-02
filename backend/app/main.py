@@ -2,16 +2,18 @@ import logging
 import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from app.api import applications, audit, auth, candidates, jobs, users
+from app.api import applications, audit, auth, candidates, cv_checks, jobs, users
 from app.core.db import get_session_factory
 from app.core.errors import DomainError, FieldValidationError, translate_validation_errors
-from app.services import pipeline
+from app.services import pipeline, retention
+from app.storage.files import get_storage
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +26,7 @@ def _requeue_in_background(app: FastAPI) -> None:
     def run() -> None:
         try:
             pipeline.requeue_unfinished(session_factory)
+            pipeline.requeue_unfinished_cv_checks(session_factory)
         except Exception:
             logger.exception("Açılışta yeniden kuyruğa alma başarısız")
 
@@ -31,10 +34,38 @@ def _requeue_in_background(app: FastAPI) -> None:
     threading.Thread(target=run, name="pipeline-requeue", daemon=True).start()
 
 
+GUEST_PURGE_INTERVAL_SECONDS = 6 * 3600.0
+
+
+def _start_guest_purge(app: FastAPI) -> threading.Event:
+    factory_provider = app.dependency_overrides.get(get_session_factory, get_session_factory)
+    storage_provider = app.dependency_overrides.get(get_storage, get_storage)
+    session_factory = factory_provider()
+    storage = storage_provider()
+    stop = threading.Event()
+
+    def run() -> None:
+        while True:
+            try:
+                with session_factory() as db:
+                    count = retention.purge_inactive_guests(db, storage, now=datetime.now(UTC))
+                if count:
+                    logger.info("%d misafir çalışma alanı silindi", count)
+            except Exception:
+                logger.exception("Misafir çalışma alanı temizliği başarısız")
+            if stop.wait(GUEST_PURGE_INTERVAL_SECONDS):
+                return
+
+    threading.Thread(target=run, name="guest-purge", daemon=True).start()
+    return stop
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     _requeue_in_background(app)
+    stop_purge = _start_guest_purge(app)
     yield
+    stop_purge.set()
 
 
 app = FastAPI(title="KariyerAI API", version="0.1.0", lifespan=lifespan)
@@ -84,6 +115,7 @@ app.include_router(applications.router, prefix="/api")
 app.include_router(applications.notes_router, prefix="/api")
 app.include_router(candidates.router, prefix="/api")
 app.include_router(audit.router, prefix="/api")
+app.include_router(cv_checks.router, prefix="/api")
 
 
 @app.get("/api/health")

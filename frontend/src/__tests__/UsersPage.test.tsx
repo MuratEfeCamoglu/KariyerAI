@@ -103,4 +103,21 @@ describe("UsersPage", () => {
     expect(await screen.findByText("Zeynep Yeni")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
+
+  it("rol seçeneklerinde Kullanıcı ve Admin bulunur, onay bölümü yoktur", async () => {
+    mockApi((_method, path) => {
+      if (path === "/auth/me") return jsonResponse(200, adminUser);
+      if (path === "/users") return jsonResponse(200, [adminUser, recruiterUser]);
+      return undefined;
+    });
+    renderRoute("/users");
+
+    const select = await screen.findByRole("combobox", { name: "Mehmet Uzman rolü" });
+    expect(
+      within(select)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Kullanıcı", "Admin"]);
+    expect(screen.queryByRole("list", { name: "Onay bekleyenler" })).not.toBeInTheDocument();
+  });
 });

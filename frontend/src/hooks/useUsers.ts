@@ -7,8 +7,8 @@ export const userKeys = {
   all: ["users"] as const,
 };
 
-export function useUsers() {
-  return useQuery({ queryKey: userKeys.all, queryFn: listUsers });
+export function useUsers({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: userKeys.all, queryFn: listUsers, enabled });
 }
 
 export function useCreateUser() {

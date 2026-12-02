@@ -4,10 +4,21 @@ import type { UserRole } from "../types/user.ts";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: "Admin",
-  recruiter: "İK Uzmanı",
+  member: "Kullanıcı",
 };
 
-export const ROLE_OPTIONS: UserRole[] = ["recruiter", "admin"];
+/** Giriş sonrası ve bilinmeyen adreslerde rolün ana sayfası; kullanıcı iki girişli ana sayfaya döner. */
+export function homePathFor(role: UserRole): string {
+  return role === "admin" ? "/users" : "/";
+}
+
+export const ROLE_OPTIONS: UserRole[] = ["member", "admin"];
+
+export const GUEST_LINK_WARNING =
+  "Bu bağlantıyı bilen herkes çalışma alanına girer. Hesapsız çalışma alanları 30 gün kullanılmazsa silinir.";
+
+export const GUEST_RETENTION_NOTE =
+  "Yüklediğin CV'ler yalnızca senin çalışma alanında tutulur; 30 gün kullanılmayan hesapsız çalışma alanları silinir.";
 
 export const MIN_PASSWORD_LENGTH = 10;
 
@@ -78,6 +89,9 @@ export function scoreBand(score: number): ScoreBand {
 
 export const AI_DISCLAIMER = "Bu puan bir öneridir; karar İK uzmanına aittir.";
 
+export const SEEKER_DISCLAIMER =
+  "Bu değerlendirme yapay zekâ desteklidir; işverenlerin değerlendirmesi farklı olabilir.";
+
 export const APPLICATION_STATUS_OPTIONS: ApplicationStatus[] = [
   "new",
   "reviewing",
@@ -134,6 +148,8 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "auth.login": "Giriş",
   "user.create": "Kullanıcı oluşturma",
   "user.update": "Kullanıcı güncelleme",
+  "user.approve": "Hesap onaylandı",
+  "user.reject": "Hesap reddedildi",
   "job.create": "İlan oluşturma",
   "job.update": "İlan güncelleme",
   "job.delete": "İlan silme",
@@ -144,4 +160,9 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "application.status": "Durum değişikliği",
   "application.retry": "Yeniden deneme",
   "candidate.delete": "Aday silme",
+  "cv_check.create": "CV değerlendirme oluşturma",
+  "cv_check.parse": "CV değerlendirme ayrıştırma",
+  "cv_check.score": "CV değerlendirme puanlama",
+  "cv_check.retry": "CV değerlendirme yeniden deneme",
+  "cv_check.delete": "CV değerlendirme silme",
 };

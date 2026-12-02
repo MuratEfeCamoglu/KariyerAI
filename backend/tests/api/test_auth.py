@@ -79,7 +79,7 @@ def test_me_returns_current_user(recruiter_client: TestClient, recruiter: User) 
 
     assert response.status_code == 200
     assert response.json()["id"] == recruiter.id
-    assert response.json()["role"] == "recruiter"
+    assert response.json()["role"] == "member"
 
 
 def test_invalid_token_cookie_returns_401(client: TestClient) -> None:
@@ -117,11 +117,11 @@ def test_successful_login_is_audited_without_personal_data(
 def test_cookie_is_secure_when_configured(
     client: TestClient, admin: User, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from app.api import auth as auth_api
+    from app.core import deps
     from app.core.config import Settings
 
     secure_settings = Settings.model_validate({"jwt_secret": "y" * 48, "cookie_secure": True})
-    monkeypatch.setattr(auth_api, "get_settings", lambda: secure_settings)
+    monkeypatch.setattr(deps, "get_settings", lambda: secure_settings)
 
     response = client.post(
         "/api/auth/login", json={"email": admin.email, "password": ADMIN_PASSWORD}

@@ -23,7 +23,8 @@ export function RequireAuth() {
     );
   }
   if (!user) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    // Hesap zorunlu değil: oturumsuz kullanıcı iki girişli ana sayfadan misafir olarak başlar.
+    return <Navigate to="/" replace state={{ from: location.pathname }} />;
   }
   return <Outlet />;
 }

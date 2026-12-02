@@ -23,10 +23,11 @@ class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    email: str
+    email: str | None
     full_name: str
     role: UserRole
     is_active: bool
+    is_guest: bool
     created_at: datetime
 
 
@@ -34,7 +35,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     full_name: FullName
     password: Password
-    role: UserRole = UserRole.RECRUITER
+    role: UserRole = UserRole.MEMBER
 
 
 class UserUpdate(BaseModel):

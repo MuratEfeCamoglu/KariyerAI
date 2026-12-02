@@ -1,7 +1,7 @@
 # KariyerAI — Proje İskeleti ve Sınırları
 
 > Bu dosya projenin tek doğruluk kaynağıdır (single source of truth). CLAUDE.md ve AGENT.md bu dosyaya dayanır; çelişki olursa **bu dosya geçerlidir**.
-> Son güncelleme: 2026-10-16 · Sürüm: 1.3 (LLM sağlayıcıları Groq ve Gemini; Claude kaldırıldı)
+> Son güncelleme: 2026-10-21 · Sürüm: 1.6 (hesapsız kullanım: misafir çalışma alanı, gizli bağlantı, isteğe bağlı hesap; tek `member` rolü, admin onayı kaldırıldı, F16–F19)
 
 ---
 
@@ -11,10 +11,13 @@
 
 **Çözüm:** KariyerAI, yüklenen CV'leri (PDF/DOCX) okur, yapay zekâ ile yapılandırılmış veriye çevirir, ilanın kriterleriyle karşılaştırıp **0–100 arası, kalem kalem gerekçelendirilmiş bir uyum puanı** üretir ve adayları sıralar. **Son kararı her zaman insan verir**; sistem öneri sunar, otomatik eleme yapmaz.
 
+Uygulama **iki taraflıdır** (sürüm 1.4): aynı ayrıştırma ve kanıtlı eşleştirme motoru, iş arayanın kendi CV'sini kendi girdiği iş kriterlerine göre değerlendirmesi ve **eksiklik raporu** alması için de kullanılır ("CV geliştirme"). İşveren tarafı ("işe uygunluk") yukarıdaki akıştır.
+
 **Hedef kullanıcı:**
-- **İK uzmanı (recruiter):** İlan açar, CV yükler, sıralamayı inceler, aday durumunu günceller, not alır.
-- **Yönetici (admin):** Recruiter'ın her şeyini yapar + kullanıcı yönetimi + aday verisini kalıcı silme (KVKK talebi).
-- Tek bir şirketin İK ekibi (tek kiracı / single-tenant), 1–20 kullanıcı.
+- **Kullanıcı (member):** Kayıt zorunlu değildir. Siteyi açan kişi ilk işlemde sessizce bir **misafir çalışma alanı** alır (F16); isterse hesap açar (F13). Her kullanıcı iki tarafı da kullanır: işveren tarafında ilan açar, CV yükler, sıralamayı inceler, aday durumunu günceller, not alır, kendi adaylarını kalıcı siler (KVKK talebi); iş arayan tarafında kendi CV'sini kendi girdiği kriterlere göre değerlendirir. Çalışma alanı kapalıdır: başka kullanıcıların verisini göremez.
+- **Yönetici (admin):** Yalnızca hesapları yönetir: kullanıcı ekler, rol/aktiflik değiştirir, hesap olaylarını görür. Misafirler kullanıcı listesinde görünmez. İlanlara, adaylara, başvurulara ve değerlendirmelere erişemez.
+- **Misafir:** E-postası ve şifresi olmayan `member` satırıdır. Çalışma alanına bu tarayıcıdan ya da gizli bağlantıyla başka cihazdan girer; 30 gün kullanılmazsa tüm verisiyle silinir (F19).
+- Şirket/ekip kavramı yoktur; yalıtım **kullanıcı başınadır** (F17). İki kullanıcı (misafir ya da hesaplı) birbirlerinin verisini görmez.
 
 **Başarı ölçütleri (MVP sonunda ölçülür):**
 - B1: 20 CV'lik bir yükleme, yüklemeden itibaren **≤ 5 dakika** içinde tamamen ayrıştırılıp puanlanmış sıralı listeye dönüşür.
@@ -30,8 +33,8 @@
 
 | # | Özellik | Öncelik | Kabul Kriteri (ölçülebilir) |
 |---|---|---|---|
-| F1 | **Kimlik doğrulama ve roller** | Zorunlu | (a) E-posta + şifre ile giriş; başarılı girişte httpOnly, SameSite=Lax cookie'de 8 saat geçerli JWT. (b) Yanlış şifrede 401 ve genel mesaj ("E-posta veya şifre hatalı"). (c) Şifre en az 10 karakter; bcrypt ile hash'lenir, düz metin hiçbir yerde saklanmaz/loglanmaz. (d) Rolü `recruiter` olan kullanıcı `/api/users` uçlarına eriştiğinde 403 alır (API testiyle doğrulanır). (e) İlk admin `uv run python -m app.cli create-admin --email admin@example.com` ile oluşturulur; şifre terminalde gizli girişle sorulur. (f) Aynı IP'den 1 dakikada 10'dan fazla başarısız giriş → 429 (API testiyle doğrulanır). |
-| F2 | **Kullanıcı yönetimi** (admin) | Zorunlu | Admin kullanıcı ekleyebilir, rolünü değiştirebilir, pasifleştirebilir. Pasif kullanıcı giriş yapamaz (401). Admin kendini pasifleştiremez (400). |
+| F1 | **Kimlik doğrulama ve roller** | Zorunlu | (a) E-posta + şifre ile giriş; başarılı girişte httpOnly, SameSite=Lax cookie'de 8 saat geçerli JWT. (b) Yanlış şifrede 401 ve genel mesaj ("E-posta veya şifre hatalı"). (c) Şifre en az 10 karakter; bcrypt ile hash'lenir, düz metin hiçbir yerde saklanmaz/loglanmaz. (d) Rolü `member` olan kullanıcı `/api/users` uçlarına eriştiğinde, `admin` ise kullanıcı uçlarında (`/jobs*`, `/applications*`, `/notes*`, `/candidates*`, `/cv-checks*`) 403 alır (API testiyle doğrulanır). Giriş isteğe bağlıdır: hesabı olmayan kişi misafir olarak çalışır (F16). Misafir oturumu 30 gün, hesaplı oturum 8 saat geçerlidir. (e) İlk admin `uv run python -m app.cli create-admin --email admin@example.com` ile oluşturulur; şifre terminalde gizli girişle sorulur. (f) Aynı IP'den 1 dakikada 10'dan fazla başarısız giriş → 429 (API testiyle doğrulanır). |
+| F2 | **Kullanıcı yönetimi** (admin) | Zorunlu | Admin kullanıcı ekleyebilir, rolünü değiştirebilir, pasifleştirebilir. Pasif kullanıcı giriş yapamaz (401). Admin kendini pasifleştiremez (400). İlanı veya değerlendirmesi olan kullanıcı admin yapılamaz (409 "Verisi olan kullanıcı yönetici yapılamaz; önce ilanları aktarın (transfer-jobs)"); pasifleştirme serbesttir. `GET /users` yalnızca hesapları (e-postası olanları) listeler; misafirler görünmez. Admin onayı yoktur. |
 | F3 | **İlan yönetimi** | Zorunlu | İlan CRUD. Alanlar: başlık (zorunlu, 3–120 karakter), departman, açıklama (≤ 5000 karakter), zorunlu beceriler (1–20 adet), tercih edilen beceriler (0–20), minimum deneyim yılı (0–40 tam sayı), minimum eğitim seviyesi (`none`/`high_school`/`associate`/`bachelor`/`master`/`phd`), diller (0–5, her biri dil + seviye `A1`–`C2`), durum (`open`/`closed`). Geçersiz alan → 422 ve alan bazlı hata mesajı. `closed` ilana CV yüklenemez (409). |
 | F4 | **CV yükleme ve metin çıkarma** | Zorunlu | (a) İlan detay sayfasından tek seferde 1–20 dosya sürükle-bırak/seçerek yüklenir. (b) Yalnızca `.pdf` ve `.docx`, dosya başına ≤ 5 MB; aksi halde o dosya 422 ile reddedilir, diğerleri işlenir. (c) Dosya MIME türü içerikten (magic bytes) doğrulanır, uzantıya güvenilmez. (d) Aynı dosya (SHA-256 aynı) aynı ilana ikinci kez yüklenirse 409 "Bu CV bu ilana zaten yüklendi". (e) Çıkarılan metin < 200 karakter ise aday `parse_status=failed`, hata: "Metin çıkarılamadı (taranmış/görsel PDF olabilir)". (f) Yükleme isteği N dosya için ≤ N × 2 sn içinde 202 döner (20 dosya ≤ 40 sn); ayrıştırma arka planda sürer. |
 | F5 | **AI ile CV ayrıştırma** | Zorunlu | (a) CV metni LLM'e gönderilir; çıktı §3.4'teki `ParsedCV` şemasına Pydantic ile doğrulanır. Doğrulama başarısızsa 1 kez yeniden denenir, yine başarısızsa `parse_status=failed`. (b) `ParsedCV` şemasında yaş, doğum tarihi, cinsiyet, medeni hal, din, uyruk, fotoğraf alanı **yoktur**. (c) Tek CV ayrıştırma p95 ≤ 30 sn. (d) Değerlendirme seti: `backend/evals/cvs/` altında 10 sentetik CV + elle etiketlenmiş beklenen JSON; `uv run python -m evals.run` beceri çıkarma recall'unun ≥ %80 olduğunu raporlar (gerçek API anahtarı ister, CI'da çalışmaz). |
@@ -40,8 +43,15 @@
 | F8 | **Aday detayı** | Zorunlu | Puan, kalem kalem puan kırılımı (kriter, karşılandı/karşılanmadı, kanıt alıntısı), AI özeti, ayrıştırılmış CV (deneyimler, eğitim, beceriler, diller), orijinal dosyayı indirme bağlantısı, durum değiştirme, notlar ve durum geçmişi tek sayfada görünür. Sayfada "Bu puan bir öneridir; karar İK uzmanına aittir." uyarısı sabit görünür. |
 | F9 | **Başvuru durum akışı** | Zorunlu | Durumlar: `new` → `reviewing` → `shortlisted` → `interview` → `hired`; her durumdan `rejected`'a geçilebilir; `rejected` ve `hired` dahil her durumdan herhangi bir duruma geri alınabilir (serbest geçiş). Her değişiklik `audit_logs`'a (kim, ne zaman, eski → yeni) yazılır. **Sistem durumu asla kendisi değiştirmez** (yalnızca kullanıcı isteğiyle). |
 | F10 | **Notlar** | Zorunlu | Başvuruya 1–2000 karakter not eklenir; yazar ve zaman damgası görünür. Not yalnızca yazarı tarafından silinebilir (başkası → 403). |
-| F11 | **KVKK: aday verisini silme** | Zorunlu | Admin bir adayı kalıcı siler: aday kaydı, tüm başvuruları, notları ve diskteki CV dosyası silinir; işlem sonrası dosya diskte bulunmaz (testle doğrulanır). `audit_logs`'a yalnızca "aday #id silindi" yazılır (kişisel veri yazılmaz). |
-| F12 | **Denetim kaydı (audit log)** | Zorunlu | `payload` hiçbir zaman kişisel veri (ad, e-posta, telefon, **orijinal dosya adı**, CV metni) içermez; yalnızca id, durum, puan, model/prompt sürümü. Şu olaylar kayda geçer: giriş, ilan oluşturma/güncelleme, CV yükleme, ayrıştırma sonucu, puanlama sonucu (puan + kullanılan model adı + prompt sürümü), durum değişikliği, aday silme. Admin `/audit` sayfasında son 500 kaydı tarih sırasıyla görür. |
+| F11 | **KVKK: aday verisini silme** | Zorunlu | Adayın sahibi olan İK uzmanı (adayın başvurusunun ilanını açan kişi) adayı kalıcı siler; başkasının adayı → 404, admin → 403. Aday kaydı, tüm başvuruları, notları ve diskteki CV dosyası silinir; işlem sonrası dosya diskte bulunmaz (testle doğrulanır). `audit_logs`'a yalnızca "aday #id silindi" yazılır (kişisel veri yazılmaz). |
+| F12 | **Denetim kaydı (audit log)** | Zorunlu | `payload` hiçbir zaman kişisel veri (ad, e-posta, telefon, **orijinal dosya adı**, CV metni) içermez; yalnızca id, durum, puan, model/prompt sürümü. Şu olaylar kayda geçer: giriş, ilan oluşturma/güncelleme, CV yükleme, ayrıştırma sonucu, puanlama sonucu (puan + kullanılan model adı + prompt sürümü), durum değişikliği, aday silme. Admin `/audit` sayfasında yalnızca hesap olaylarını (`entity_type` = `user`: giriş, `user.create`, `user.update`, `user.approve`, `user.reject`) görür; süzülmüş kayıtların son 500'ü tarih sırasıyla gelir. İlan, aday, başvuru ve `cv_check` olayları kayda yine geçer ama admin'e gösterilmez. |
+| F13 | **Hesap açma (isteğe bağlı)** | (a) `POST /auth/register` herkese açıktır; ad, e-posta, şifre (≥ 10 karakter) alır, hesabı her zaman `member` rolüyle açar (istekteki rol ve eski `account_type` yok sayılır) ve 8 saatlik oturum cookie'si set eder (201). (b) Misafir oturumunda yapılan kayıt yeni hesap açmaz, **misafiri yerinde hesaba çevirir**: aynı kullanıcı satırına e-posta ve şifre yazılır, erişim anahtarı silinir (eski bağlantı 401), ilanlar ve değerlendirmeler yerinde kalır; audit `user.claim`. (c) Kayıtlı e-posta → 409. (d) Aynı IP'den 1 dakikada 5'ten fazla kayıt denemesi → 429. (e) Giriş yapınca misafir verisi o hesaba taşınmaz; arayüzde misafir giriş sayfasını açabilir. |
+| F14 | **CV değerlendirme (iş arayan)** | (a) İş arayan hedef işin başlığını ve kriterlerini (F3'teki alanlar ve sınırlar: zorunlu/tercih edilen beceriler, min. deneyim, min. eğitim, diller; isteğe bağlı ilan metni yalnızca not olarak saklanır) girer ve tek CV yükler (F4b–e kuralları). Geçersiz kriter → 422 alan bazlı hata, dosya diske yazılmaz. (b) Yanıt 202; ayrıştırma ve puanlama arka planda, F5–F6 ile aynı kurallarla (puan yalnızca §3.5 formülüyle) yapılır. (c) İş arayan yalnızca kendi kayıtlarını listeler/görür/siler/yeniden dener; başkasının kaydı 404. (d) Silmede kayıt ve diskteki CV dosyası kalıcı silinir. (e) Kullanıcı başına son 24 saatte en fazla 10 değerlendirme → 429. (f) İş arayan verisi `candidates`/`applications` tablolarına girmez; hiçbir işveren ekranında görünmez. |
+| F15 | **Eksiklik raporu** | (a) Değerlendirme detayında eksikler önem sırasıyla listelenir: kanıtı bulunamayan/doğrulanamayan zorunlu beceriler → deneyim açığı (istenen ve CV'den hesaplanan yıl) → eğitim açığı → eksik/seviyesi yazılmamış/yetersiz diller → tercih edilen beceriler. (b) Eksikler ve öneri cümleleri puan kırılımından **kodla** üretilir (yeni prompt yok); öneri dili "sahipsen / biliyorsan" biçimindedir, adayı sahip olmadığı beceriyi yazmaya yönlendirmez. (c) Karşılanan kalemler CV'den kanıt alıntısıyla "Güçlü yanların" olarak gösterilir. (d) Sayfada "Bu değerlendirme yapay zekâ desteklidir; işverenlerin değerlendirmesi farklı olabilir." uyarısı sabit görünür. |
+| F16 | **Misafir çalışma alanı ve gizli bağlantı** | Zorunlu | (a) `POST /auth/guest` herkese açıktır; misafir `member` açar (e-posta ve şifre yok), 30 günlük cookie set eder ve yanıtta `{user, access_key}` ile gizli erişim anahtarını **bir kez** döner (201). Oturum zaten varsa 409 "Zaten bir oturumunuz var". Aynı IP'den saatte 10'dan fazla misafir → 429. (b) Anahtar `secrets.token_urlsafe(32)`; DB'de yalnızca SHA-256 özeti (`users.access_key_hash`) tutulur; düz anahtar loglanmaz, audit payload'ına ve hata mesajına girmez. (c) `POST /auth/access-key` `{access_key}` → geçerliyse aynı misafirin oturumu (200 `UserOut`), değilse 401 "Bağlantı geçersiz ya da yenilenmiş"; başarısız denemeler giriş hız sınırını (F1f) paylaşır. Anahtar API'ye gövdede gönderilir; paylaşılan bağlantı `/baglanti#<anahtar>` biçimindedir (# kısmı sunucuya gitmez, erişim loglarına düşmez; eski `/baglanti/:key` biçimi de açılır). (d) `POST /auth/access-key/rotate` (misafir) yeni anahtar üretir, eskisi geçersiz olur; hesaplı kullanıcı 409. Misafir admin tarafından yönetilemez (`PATCH /users/{id}` → 404) ve gizli bağlantı yalnızca `member` oturumu açar. (e) Misafir cookie'si son yenilemeden 1 günden fazla geçmişse her istekte yeniden set edilir; `last_seen_at` saatte en fazla bir kez yazılır. (f) Arayüz: `/` herkese açık ana sayfada "CV'mi geliştir" (`/cv-checks`) ve "Adayları değerlendir" (`/jobs`) girişleri; oturum yoksa tıklama önce misafir açar. Misafirin kenar çubuğunda "Bağlantıyı kopyala" (her basışta yeni bağlantı), "Bu bağlantıyı bilen herkes çalışma alanına girer. Hesapsız çalışma alanları 30 gün kullanılmazsa silinir." uyarısı ve "Hesap aç" bağlantısı bulunur; çıkış düğmesi yoktur. Audit: `user.guest_create`, `user.access_key_rotate` (payload boş). |
+| F17 | **Çalışma alanı yalıtımı** | Zorunlu | (a) İlan, başvuru, not, aday ve CV değerlendirme uçları yalnızca `member` (misafir ya da hesaplı) içindir; `admin` → 403. Yalıtım misafirleri de kapsar. (b) Sahiplik `jobs.created_by` üzerinden türetilir (başvuru, aday ve not ilan üzerinden). Başkasının ilanı, başvurusu, notu veya adayı için her uç (liste dışındaki tümü: detay, güncelleme, silme, CV yükleme, yeniden puanlama, yeniden deneme, durum, not, CV indirme, aday silme) **404** döner ve hiç olmayan kayıtla aynı mesajı verir; listeler yalnızca kendi kayıtlarını içerir (API testiyle her uç için doğrulanır). (c) Kullanıcı başına son 24 saatte en fazla 100 CV yüklenebilir; istek sınırı aşacaksa tümüyle 429 "Günlük CV sınırına ulaştınız (100). Kalan hakkınız: N." olur ve hiçbir dosya diske yazılmaz. Yeniden puanlama ve yeniden deneme kotaya sayılmaz. (d) `uv run python -m app.cli transfer-jobs --from <e-posta> --to <e-posta>` kaynağın tüm ilanlarını aktif bir `member` hesabına (misafir değil) aktarır (hedef uygun değilse hata + çıkış kodu 1; audit `job.transfer`, payload yalnızca kullanıcı id'leri). `seed-demo` ilanı `--owner <e-posta>` ile verilen (yoksa ilk etkin) kullanıcı hesabına açar; hesap yoksa "Önce bir kullanıcı hesabı oluşturun" hatası verir. |
+| F18 | **IP başına kota** | Zorunlu | Hesapsız kullanımda kullanıcı başına sınır yeni misafirle aşılabildiği için LLM kotası ağ başına da korunur (bellek içi kayan pencere; IP ne DB'ye ne loga yazılır; süreç yeniden başlayınca sıfırlanır). (a) CV yükleme: IP başına 24 saatte 200 dosya; istek sınırı aşacaksa tümüyle 429 ve hiçbir dosya diske yazılmaz; yalnızca kabul edilen dosyalar sayılır. (b) CV değerlendirme: IP başına 24 saatte 20. (c) Mesaj: "Bu ağdan bugün çok fazla istek geldi. Lütfen yarın tekrar deneyin." Kullanıcı başına sınırlar (F14e, F17c) aynen sürer. |
+| F19 | **Misafir saklama süresi** | Zorunlu | (a) `last_seen_at` (yoksa `created_at`) üzerinden 30 günden eski misafirler silinir: ilanları, adayları, başvuruları, notları, değerlendirmeleri, diskteki tüm CV dosyaları ve kullanıcı satırı. (b) Denetim kayıtları kalır, `actor_id` NULL yapılır; `user.purge` kaydı yalnızca misafir id'siyle yazılır. (c) Hesaplı kullanıcıların verisi otomatik silinmez. (d) Uygulama açılışında ve 6 saatte bir arka planda; elle `uv run python -m app.cli purge-guests` (silinen sayıyı yazar). (e) Ana sayfada "Yüklediğin CV'ler yalnızca senin çalışma alanında tutulur; 30 gün kullanılmayan hesapsız çalışma alanları silinir." notu görünür. |
 
 ### 2.2 Sonraki Sürümler (MVP sonrası, şimdi yapılmaz)
 - OCR ile taranmış PDF desteği.
@@ -51,13 +61,16 @@
 - Docker Compose + PostgreSQL ile üretim kurulumu.
 - Playwright uçtan uca testler.
 - İngilizce arayüz.
+- İş arayan için serbest ilan metninden kriterleri AI ile çıkarma (yeni prompt gerektirir).
+- Şirket/ekip kavramı: aynı şirketin İK uzmanlarının ilan paylaşması, davet bağlantısı; e-posta doğrulama. (Kullanıcı başına yalıtım F17 ile yapıldı.)
+- Misafir çalışma alanını mevcut bir hesaba birleştirme; çalışma alanı bağlantısını e-postayla gönderme.
 
 ### 2.3 Kapsam Dışı (yapılmayacak)
 - **Otomatik eleme / otomatik ret** — KVKK m.11 (münhasıran otomatik işlemeye itiraz hakkı) ve ayrımcılık riski nedeniyle; sistem yalnızca öneri sunar.
-- Aday tarafı portal / adayın kendi başvurması — ürün İK içi bir araçtır.
+- Adayın uygulama içinden işverene başvurması veya işveren ilanlarını görmesi — iş arayan tarafı yalnızca kendi CV'sini kendi girdiği kriterlere göre değerlendirir.
 - Kariyer.net, LinkedIn vb. dış platform entegrasyonları — her biri ayrı sözleşme ve API işi.
 - E-posta/SMS gönderimi, mülakat takvimi, video mülakat — ayrı ürün alanları.
-- Çoklu şirket (multi-tenant), faturalama, ödeme.
+- Faturalama, ödeme.
 - Mobil uygulama (web arayüzü 1280 px ve üzeri masaüstü için tasarlanır; 768 px'te kullanılabilir olması yeterli).
 - SSO / sosyal giriş, şifre sıfırlama e-postası (admin şifreyi yeniden belirler).
 - Yaş, cinsiyet, medeni hal, din, uyruk, fotoğraf gibi korunan özelliklerin çıkarılması veya puanlamada kullanılması — yasal ve etik nedenle **kalıcı olarak** yasak.
@@ -81,37 +94,47 @@
 | Servisler | `backend/app/services/` | İş mantığı: `cv_extract` (PDF/DOCX→metin), `cv_parser` (metin→ParsedCV), `anonymizer` (puanlama girdisinden kişisel veriyi çıkarma), `scoring` (deterministik formül + kanıt doğrulama), `pipeline` (arka plan iş akışı), `audit`. |
 | LLM katmanı | `backend/app/llm/` | `LLMClient` arayüzü; `GroqClient` ve `GeminiClient` (gerçek) ve `FakeLLMClient` (test/çevrimdışı). Prompt'lar `prompts/` altında sürüm numaralı dosyalar (`parse_v1.md`, `score_v1.md`). |
 | Depolama | `backend/app/storage/` | CV dosyalarını `UPLOAD_DIR/<uuid>.<ext>` olarak yazma/okuma/silme. Orijinal dosya adı yalnızca DB'de tutulur. |
-| Frontend | `frontend/src/` | Sayfalar, API istemcisi, bileşenler. Rotalar: `/login`, `/jobs` (ana sayfa), `/jobs/new`, `/jobs/:id`, `/jobs/:id/edit`, `/applications/:id`, `/users` (admin), `/audit` (admin). Oturumsuz kullanıcı `/login`'e yönlenir; admin olmayan `/users`/`/audit`'e giderse `/jobs`'a yönlenir. |
+| Frontend | `frontend/src/` | Sayfalar, API istemcisi, bileşenler. Herkese açık rotalar: `/` (iki girişli ana sayfa), `/login`, `/register`, `/baglanti#<anahtar>` (gizli bağlantıyla giriş). Kullanıcı rotaları: `/jobs`, `/jobs/new`, `/jobs/:id`, `/jobs/:id/edit`, `/applications/:id`, `/cv-checks`, `/cv-checks/new`, `/cv-checks/:id`; oturumsuz kullanıcı `/`'e yönlenir. Admin rotaları: `/users`, `/audit`. Ana sayfalar: admin → `/users`, kullanıcı → `/`. Admin kullanıcı rotalarına giderse `/users`'a, kullanıcı admin rotalarına giderse `/`'e yönlenir. Misafir oturumunda `/register` başlığı "Hesap aç — çalışma alanın korunur" olur. |
 
 ### 3.3 API Uçları (hepsi `/api` önekli, JSON)
 | Metot | Yol | Yetki | Açıklama |
 |---|---|---|---|
 | POST | `/auth/login` | herkes | Cookie set eder |
+| POST | `/auth/register` | herkes | Hesap açar ya da misafir oturumundaysa misafiri hesaba çevirir → 201 + cookie (F13) |
+| POST | `/auth/guest` | herkes | Misafir çalışma alanı açar → 201 `{user, access_key}` + cookie (F16) |
+| POST | `/auth/access-key` | herkes | `{access_key}` ile misafir oturumu → 200 / 401 (F16) |
+| POST | `/auth/access-key/rotate` | misafir | Yeni gizli bağlantı anahtarı → 200 `{access_key}` (F16) |
 | POST | `/auth/logout` | giriş | Cookie siler |
 | GET | `/auth/me` | giriş | Oturumdaki kullanıcı |
 | GET/POST | `/users` | admin | Liste / oluştur |
 | PATCH | `/users/{id}` | admin | Rol, aktiflik, şifre |
-| GET/POST | `/jobs` | giriş | Liste (her ilan için başvuru sayısı, en yüksek ve ortalama puan) / oluştur |
-| GET/PATCH/DELETE | `/jobs/{id}` | giriş | Detay / güncelle / sil (başvurusu olan ilan silinemez → 409; kapatılır) |
-| POST | `/jobs/{id}/cvs` | giriş | multipart, 1–20 dosya → 202 + oluşan başvuru id'leri |
-| GET | `/jobs/{id}/applications` | giriş | `?min_score=&status=&parse_status=&page=`; satır: aday adı, puan, 5 kalem puanı, son pozisyon, toplam deneyim yılı, durum, parse/score durumu ve hatası, yüklenme zamanı |
-| POST | `/jobs/{id}/rescore` | giriş | Tüm başvuruları yeniden puanla → 202 |
-| POST | `/applications/{id}/retry` | giriş | Başarısız ayrıştırma/puanlamayı yeniden dene → 202 |
-| GET | `/applications/{id}` | giriş | Detay (puan kırılımı, aday, notlar, geçmiş) |
-| PATCH | `/applications/{id}/status` | giriş | `{status}` |
-| POST | `/applications/{id}/notes` | giriş | Not ekle |
+| GET/POST | `/jobs` | kullanıcı | Liste (her ilan için başvuru sayısı, en yüksek ve ortalama puan) / oluştur |
+| GET/PATCH/DELETE | `/jobs/{id}` | kullanıcı | Detay / güncelle / sil (başvurusu olan ilan silinemez → 409; kapatılır) |
+| POST | `/jobs/{id}/cvs` | kullanıcı | multipart, 1–20 dosya → 202 + oluşan başvuru id'leri |
+| GET | `/jobs/{id}/applications` | kullanıcı | `?min_score=&status=&parse_status=&page=`; satır: aday adı, puan, 5 kalem puanı, son pozisyon, toplam deneyim yılı, durum, parse/score durumu ve hatası, yüklenme zamanı |
+| POST | `/jobs/{id}/rescore` | kullanıcı | Tüm başvuruları yeniden puanla → 202 |
+| POST | `/applications/{id}/retry` | kullanıcı | Başarısız ayrıştırma/puanlamayı yeniden dene → 202 |
+| GET | `/applications/{id}` | kullanıcı | Detay (puan kırılımı, aday, notlar, geçmiş) |
+| PATCH | `/applications/{id}/status` | kullanıcı | `{status}` |
+| POST | `/applications/{id}/notes` | kullanıcı | Not ekle |
 | DELETE | `/notes/{id}` | yazar | Not sil |
-| GET | `/candidates/{id}/cv` | giriş | Orijinal dosyayı indir |
-| DELETE | `/candidates/{id}` | admin | KVKK kalıcı silme |
-| GET | `/audit` | admin | Son 500 kayıt |
+| GET | `/candidates/{id}/cv` | kullanıcı | Orijinal dosyayı indir |
+| DELETE | `/candidates/{id}` | kullanıcı (adayın sahibi) | KVKK kalıcı silme (F11) |
+| GET | `/audit` | admin | Hesap olaylarının (`entity_type` = `user`) son 500 kaydı (F12) |
+| GET | `/cv-checks` | kullanıcı | Kendi değerlendirmeleri (yeniden eskiye) |
+| POST | `/cv-checks` | kullanıcı | multipart: `criteria` (JSON metni) + `file` → 202 |
+| GET/DELETE | `/cv-checks/{id}` | sahibi | Detay + `gaps` / kalıcı silme |
+| POST | `/cv-checks/{id}/retry` | sahibi | Başarısız ayrıştırma/puanlamayı yeniden dene → 202 |
 | GET | `/health` | herkes | `{"status":"ok"}` |
+
+"Kullanıcı" yetkisi `member` rolü (misafir ya da hesaplı) demektir ve yalnızca kendi verisini kapsar (F17); `admin` bu uçlarda 403 alır (F1d). Başkasının kaydı 404 döner.
 
 Hata biçimi her yerde aynı: `{"detail": "<Türkçe mesaj>"}` veya 422'de FastAPI'nin alan bazlı listesi.
 
 ### 3.4 Veri Modeli
 ```
-users(id PK, email UNIQUE, full_name, password_hash, role ENUM(admin,recruiter),
-      is_active BOOL, created_at)
+users(id PK, email UNIQUE NULL, full_name, password_hash NULL, role ENUM(admin,member),
+      is_active BOOL, access_key_hash CHAR(64) UNIQUE NULL, last_seen_at NULL, created_at)
 
 jobs(id PK, title, department, description, required_skills JSON[str],
      preferred_skills JSON[str], min_experience_years INT, min_education ENUM,
@@ -134,8 +157,19 @@ notes(id PK, application_id FK ON DELETE CASCADE, author_id FK users, body, crea
 
 audit_logs(id PK, actor_id FK users NULL, action, entity_type, entity_id,
            payload JSON, created_at)
+
+cv_checks(id PK, owner_id FK users ON DELETE CASCADE, title, job_text,
+          required_skills JSON[str], preferred_skills JSON[str], min_experience_years INT,
+          min_education ENUM, languages JSON[{language, level}],
+          original_filename, stored_path, file_hash CHAR(64), cv_text TEXT,
+          parsed_data JSON NULL, parse_status, parse_error NULL,
+          score INT NULL, score_breakdown JSON NULL, ai_summary TEXT NULL,
+          score_status, score_error NULL, llm_model NULL, prompt_version NULL,
+          created_at, updated_at)
 ```
 - İlişkiler: `jobs 1–N applications N–1 candidates`; `applications 1–N notes`.
+- Misafir = `users.email IS NULL` (şifresi de yoktur); API'de `UserOut.is_guest`. `access_key_hash` gizli bağlantı anahtarının SHA-256 özetidir (F16), `last_seen_at` saklama süresi içindir (F19). `is_approved` sürüm 1.6'da kaldırıldı; migration `recruiter`/`seeker` rollerini `member` yapar.
+- Sahiplik için ayrı sütun yoktur: `jobs.created_by` tek kaynaktır; başvuru, aday ve not sahipliği ilan üzerinden türetilir.
 - MVP'de her yükleme yeni bir `candidate` + tek `application` oluşturur. Aynı ilana tekrar yükleme kontrolü: `file_hash` + `job_id`.
 
 **`ParsedCV` şeması (LLM ayrıştırma çıktısı):**
@@ -193,7 +227,7 @@ KariyerAI/
 │   ├── alembic/versions/
 │   ├── app/
 │   │   ├── main.py                 # FastAPI app, router kaydı, startup requeue
-│   │   ├── cli.py                  # create-admin, seed-demo [--applications N]
+│   │   ├── cli.py                  # create-admin, seed-demo [--applications N] [--owner E-POSTA], transfer-jobs
 │   │   ├── core/                   # config.py (pydantic-settings), db.py, security.py, deps.py, errors.py
 │   │   ├── models/                 # SQLAlchemy modelleri (tablo başına bir dosya)
 │   │   ├── schemas/                # Pydantic istek/yanıt şemaları + parsed_cv.py
@@ -244,7 +278,8 @@ KariyerAI/
 
 **Güvenlik / Gizlilik (KVKK)**
 - Şifreler bcrypt (cost 12). JWT HS256, gizli anahtar ≥ 32 karakter, `JWT_SECRET` ortam değişkeninden.
-- Tüm `/api` uçları (`/auth/login`, `/health` hariç) oturum ister; yetkisiz → 401, yetersiz rol → 403.
+- Tüm `/api` uçları oturum ister; yetkisiz → 401, yetersiz rol → 403. Herkese açık uçlar: `/auth/login`, `/auth/register`, `/auth/guest`, `/auth/access-key`, `/health`.
+- Gizli çalışma alanı bağlantısı bir paroladır: yalnızca SHA-256 özeti saklanır, loglanmaz, audit'e girmez, API'ye gövdede gönderilir (F16).
 - Giriş uç noktası: aynı IP'den 1 dakikada 10'dan fazla başarısız deneme → 429 (bellek içi sayaç).
 - CV metni, aday adı, e-posta, telefon **loglara yazılmaz**; loglarda yalnızca id'ler bulunur.
 - CV dosyaları `UPLOAD_DIR` altında rastgele UUID adla saklanır; indirme yalnızca oturumlu kullanıcıya, `Content-Disposition: attachment` ile.
@@ -295,7 +330,7 @@ Etkisi büyükten küçüğe sıralıdır. Kullanıcı tarafından değiştirili
 - **V2 — LLM sağlayıcıları Groq (varsayılan, `LLM_PROVIDER=groq`) ve Google Gemini (`LLM_PROVIDER=gemini`).** Her ikisi de hem gerçek hem test verisiyle kullanılır (kullanıcı kararı, 2026-10-16). İkisi birlikte de kullanılabilir: `LLM_PROVIDER=gemini,groq` sağlayıcıları öncelik sırasıyla dener; birincinin kotası dolunca (429) bildirdiği bekleme süresi boyunca sıradaki kullanılır, sonra birinciye dönülür (`app/llm/fallback_client.py`). `GEMINI_MODEL` de sıralı liste olabilir (ücretsiz kota model başınadır). `LLM_PARSE_PROVIDER` / `LLM_SCORE_PROVIDER` ayrıştırma ve puanlamayı ayrı zincirlere yönlendirir (`app/llm/task_router.py`); ör. ayrıştırma `groq,gemini`, puanlama `gemini,groq` ile Gemini CV başına tek istek harcar. Anthropic/Claude API hiçbir yerde kullanılmaz. Model adları ortam değişkenlerinden okunur; `LLMClient` arayüzü sayesinde sağlayıcı değiştirilebilir. Ücretsiz katmanların veri koşulları için R3'e bakın.
 - **V3 — Teknoloji yığını:** FastAPI + SQLite (backend), React 19 + Vite + TS + Tailwind 4 (frontend). En yaygın ve Python'un PDF/AI ekosistemine en yakın seçim; DB değişimi bağlantı dizesiyle yapılır.
 - **V4 — KVKK:** Şirket, aday CV'lerinin yurt dışındaki LLM sağlayıcısında işlenmesi için gerekli aydınlatma/rıza ve sözleşme süreçlerini kendisi yürütür; uygulama bunu teknik olarak (anonimleştirme, silme, log'suz kişisel veri) destekler.
-- **V5 — Tek şirket, 1–20 İK kullanıcısı**, ilan başına en fazla ~500 başvuru.
+- **V5 — Kayıt zorunlu değil; çalışma alanı kullanıcı başınadır.** Herkes misafir olarak başlar, isteyen hesap açar; admin onayı yoktur. İlan başına en fazla ~500 başvuru. LLM kotası kullanıcı başına (değerlendirme 10, F14e; CV 100, F17c) ve IP başına (F18) günlük sınırla korunur; kullanılmayan misafir verisi 30 günde silinir (F19).
 - **V6 — Puan ağırlıkları** sabittir (40/25/15/10/10) ve ilan bazında değiştirilemez (MVP).
 - **V7 — CV dili** Türkçe veya İngilizce; arayüz ve AI özeti Türkçe.
 - **V8 — Yalnızca PDF (metin katmanlı) ve DOCX**; OCR yok.
