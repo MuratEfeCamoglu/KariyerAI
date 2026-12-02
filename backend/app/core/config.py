@@ -37,8 +37,20 @@ class Settings(BaseSettings):
     # Canlıda derlenmiş arayüz klasörü (frontend/dist); doluysa API ile aynı adresten sunulur.
     # Geliştirmede boş bırakılır, arayüzü Vite sunar.
     frontend_dist_dir: Path | None = None
+    # Herkese açık demo kurulumu: giriş sayfası DEMO_EMAIL/DEMO_PASSWORD'ü ziyaretçiye gösterir.
+    # Bu hesap yalnızca İK uzmanı rolündedir; yönetici bilgileri hiçbir zaman gösterilmez.
+    demo_mode: bool = False
+    demo_email: str | None = None
+    demo_password: str | None = None
 
-    @field_validator("llm_parse_provider", "llm_score_provider", "frontend_dist_dir", mode="before")
+    @field_validator(
+        "llm_parse_provider",
+        "llm_score_provider",
+        "frontend_dist_dir",
+        "demo_email",
+        "demo_password",
+        mode="before",
+    )
     @classmethod
     def _empty_means_default(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

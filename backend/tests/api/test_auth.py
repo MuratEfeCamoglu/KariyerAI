@@ -128,3 +128,46 @@ def test_cookie_is_secure_when_configured(
     )
 
     assert "secure" in response.headers["set-cookie"].lower()
+
+
+def _use_settings(monkeypatch: pytest.MonkeyPatch, **values: object) -> None:
+    from app.api import auth as auth_api
+    from app.core.config import Settings
+
+    settings = Settings.model_validate({"jwt_secret": "y" * 48, **values})
+    monkeypatch.setattr(auth_api, "get_settings", lambda: settings)
+
+
+def test_demo_account_is_public_in_demo_mode(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_settings(
+        monkeypatch,
+        demo_mode=True,
+        demo_email="deneme@example.com",
+        demo_password="deneme-sifre-1",
+        cookie_secure=False,
+    )
+
+    response = client.get("/api/auth/demo")
+
+    assert response.status_code == 200
+    assert response.json() == {"email": "deneme@example.com", "password": "deneme-sifre-1"}
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"demo_mode": False, "demo_email": "d@example.com", "demo_password": "deneme-sifre-1"},
+        {"demo_mode": True, "demo_email": "", "demo_password": ""},
+    ],
+)
+def test_demo_account_is_hidden_outside_demo_mode(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, values: dict[str, object]
+) -> None:
+    _use_settings(monkeypatch, **values)
+
+    response = client.get("/api/auth/demo")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Demo hesabı yok"}

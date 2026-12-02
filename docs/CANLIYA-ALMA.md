@@ -26,7 +26,7 @@ Repo kökündeki `Dockerfile` tek bir imaj üretir:
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | İlk açılışta | Hiç yönetici yoksa bu bilgilerle oluşturulur (şifre en az 10 karakter). Yönetici oluştuktan sonra `ADMIN_PASSWORD` silinebilir; sonraki açılışlarda yok sayılır |
 | `COOKIE_SECURE` | — | İmajda `true`. Yalnızca HTTPS olmayan yerel denemede `false` yapın |
 | `FORWARDED_ALLOW_IPS` | — | Giriş denemesi sınırı (dakikada 10) gerçek istemci IP'sine göre çalışsın diye `X-Forwarded-For` yalnızca özel ağdaki proxy'den kabul edilir. Barındırmanın proxy'si genel bir IP'den geliyorsa onun adresini ekleyin |
-| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | Demo kurulumda | `DEMO_MODE=true` iken boş veritabanına demo ilanı yüklenir ve paylaşılabilir İK uzmanı hesabı oluşturulur |
+| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | Demo kurulumda | `DEMO_MODE=true` iken boş veritabanına demo ilanı yüklenir, İK uzmanı hesabı oluşturulur ve bilgileri giriş sayfasında gösterilir |
 | `PORT` | — | Barındırma belirler; varsayılan 8000 |
 
 `DATABASE_URL`, `UPLOAD_DIR` ve `FRONTEND_DIST_DIR` imajda ayarlıdır, değiştirmeyin.
@@ -53,11 +53,13 @@ Adımlar:
    - `LLM_PROVIDER`: `groq` (anahtar aldıysanız) ya da `fake`
    - `GROQ_API_KEY`: Groq anahtarı (`fake` seçtiyseniz boş bırakın)
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: yalnızca sizin kullanacağınız yönetici hesabı
-   - `DEMO_EMAIL`, `DEMO_PASSWORD`: ziyaretçilerle paylaşacağınız İK uzmanı hesabı
-     (şifreler en az 10 karakter)
+   - `DEMO_EMAIL`, `DEMO_PASSWORD`: ziyaretçilerin kullanacağı İK uzmanı hesabı. Bu bilgiler
+     **giriş sayfasında herkese açık gösterilir**; başka bir yerde kullandığınız şifreyi
+     yazmayın (şifreler en az 10 karakter)
 5. **Apply**'a basın. İlk derleme birkaç dakika sürer. Adres
    `https://kariyerai-xxxx.onrender.com` biçimindedir.
-6. Adresi ve demo hesabının e-posta/şifresini paylaşın. İlk açılışta servis uyuyorsa sayfanın
+6. Adresi paylaşın; demo hesabı giriş sayfasında görünür ve "Bilgileri forma doldur" ile tek
+   tıkla girilir. İlk açılışta servis uyuyorsa sayfanın
    gelmesi bir dakika kadar sürebilir.
 
 > ⚠️ **Demo'da gerçek CV yüklenmemeli.** Veriler ücretsiz katmandaki yapay zekâ sağlayıcısına (ABD)

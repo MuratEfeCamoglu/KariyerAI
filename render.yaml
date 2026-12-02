@@ -29,7 +29,7 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      # Ziyaretçilerle paylaşacağınız İK uzmanı (recruiter) hesabı.
+      # Ziyaretçilerle paylaşılan İK uzmanı (recruiter) hesabı; giriş sayfasında herkese gösterilir.
       - key: DEMO_EMAIL
         sync: false
       - key: DEMO_PASSWORD
