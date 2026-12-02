@@ -178,8 +178,9 @@ sağlayıcılardan birini ayarlayın.
 
 Uygulamayı başkalarının internetten kullanabileceği hâle getirmek için repo kökünde bir
 `Dockerfile` (arayüz + API tek imajda, tek adreste) ve Render için `render.yaml` bulunur.
-Render'da **New → Blueprint** ile repoyu seçip API anahtarını ve ilk yönetici bilgilerini girmek
-yeterlidir; HTTPS ve kalıcı disk otomatik kurulur.
+Render'ın ücretsiz planında (kart gerekmez) **New → Blueprint** ile repoyu seçip hesap bilgilerini
+girmek yeterlidir; HTTPS otomatik kurulur. Ücretsiz planda kalıcı disk olmadığından bu bir demo
+kurulumudur: veriler servis uyuyunca sıfırlanır ve her açılışta demo ilanı yeniden yüklenir.
 
 Adım adım anlatım, ortam değişkenleri ve canlıya almadan önceki KVKK kontrol listesi:
 **[docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md)**.

@@ -26,30 +26,46 @@ Repo kökündeki `Dockerfile` tek bir imaj üretir:
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | İlk açılışta | Hiç yönetici yoksa bu bilgilerle oluşturulur (şifre en az 10 karakter). Yönetici oluştuktan sonra `ADMIN_PASSWORD` silinebilir; sonraki açılışlarda yok sayılır |
 | `COOKIE_SECURE` | — | İmajda `true`. Yalnızca HTTPS olmayan yerel denemede `false` yapın |
 | `FORWARDED_ALLOW_IPS` | — | Giriş denemesi sınırı (dakikada 10) gerçek istemci IP'sine göre çalışsın diye `X-Forwarded-For` yalnızca özel ağdaki proxy'den kabul edilir. Barındırmanın proxy'si genel bir IP'den geliyorsa onun adresini ekleyin |
+| `DEMO_MODE`, `DEMO_EMAIL`, `DEMO_PASSWORD` | Demo kurulumda | `DEMO_MODE=true` iken boş veritabanına demo ilanı yüklenir ve paylaşılabilir İK uzmanı hesabı oluşturulur |
 | `PORT` | — | Barındırma belirler; varsayılan 8000 |
 
 `DATABASE_URL`, `UPLOAD_DIR` ve `FRONTEND_DIST_DIR` imajda ayarlıdır, değiştirmeyin.
 
-## Seçenek 1: Render (önerilen, en az adım)
+## Seçenek 1: Render ücretsiz demo (önerilen, kart gerekmez)
 
-Repo kökündeki `render.yaml` servisi, kalıcı diski ve ayarları tanımlar.
+Repo kökündeki `render.yaml` ücretsiz bir servis tanımlar. Bu bir **tanıtım (demo)
+kurulumudur**, gerçek işe alım için değildir:
 
-1. [render.com](https://render.com)'da GitHub hesabınızla oturum açın.
-2. **New → Blueprint** seçin, bu repoyu ve dağıtılacak dalı seçin.
-3. Render sizden `sync: false` olan değerleri ister:
-   - `LLM_PROVIDER`: örn. `groq`
-   - `GROQ_API_KEY` ve/veya `GEMINI_API_KEY`
-   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`
-   `JWT_SECRET`'ı Render kendisi rastgele üretir.
-4. **Apply**'a basın. İlk derleme birkaç dakika sürer. Bittiğinde adres
+- Ücretsiz planda kalıcı disk yoktur. Servis 15 dakika trafik almazsa uyur; uyanınca (~1 dakika)
+  **veritabanı ve yüklenen CV'ler sıfırlanır**.
+- Bu yüzden `DEMO_MODE=true` ile her açılışta yönetici hesabı, paylaşılabilir demo hesabı ve 20
+  sentetik adaylı demo ilanı yeniden kurulur. Ziyaretçi her zaman dolu bir uygulama görür.
+- Ziyaretçilerin eklediği ilanlar, CV'ler ve kullanıcılar bir sonraki sıfırlamada silinir.
+
+Adımlar:
+
+1. (İsteğe bağlı ama önerilir) [console.groq.com](https://console.groq.com)'dan ücretsiz bir
+   Groq API anahtarı alın (kart gerekmez). Anahtarsız da çalışır (`LLM_PROVIDER=fake`), ama o
+   zaman yüklenen CV'ler gerçek yapay zekâ ile değil, deneme istemcisiyle değerlendirilir.
+2. [render.com](https://render.com)'da GitHub hesabınızla oturum açın (kart istenmez).
+3. **New → Blueprint** seçin, bu repoyu ve dağıtılacak dalı seçin.
+4. Render şu değerleri sorar (`JWT_SECRET`'ı kendisi üretir):
+   - `LLM_PROVIDER`: `groq` (anahtar aldıysanız) ya da `fake`
+   - `GROQ_API_KEY`: Groq anahtarı (`fake` seçtiyseniz boş bırakın)
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD`: yalnızca sizin kullanacağınız yönetici hesabı
+   - `DEMO_EMAIL`, `DEMO_PASSWORD`: ziyaretçilerle paylaşacağınız İK uzmanı hesabı
+     (şifreler en az 10 karakter)
+5. **Apply**'a basın. İlk derleme birkaç dakika sürer. Adres
    `https://kariyerai-xxxx.onrender.com` biçimindedir.
-5. Adresi açın, yönetici hesabıyla giriş yapın, **Kullanıcılar** sayfasından diğer İK
-   kullanıcılarını ekleyin ve bilgilerini onlarla paylaşın.
+6. Adresi ve demo hesabının e-posta/şifresini paylaşın. İlk açılışta servis uyuyorsa sayfanın
+   gelmesi bir dakika kadar sürebilir.
 
-> Kalıcı disk Render'ın ücretsiz planında yoktur; `render.yaml` bu yüzden `starter` planını
-> kullanır (aylık ücretli). Yalnızca kısa bir deneme için planı `free` yapıp `disk` bölümünü
-> silebilirsiniz, ancak o durumda her yeniden başlatmada **tüm veriler silinir** ve servis
-> kullanılmadığında uyur.
+> ⚠️ **Demo'da gerçek CV yüklenmemeli.** Veriler ücretsiz katmandaki yapay zekâ sağlayıcısına (ABD)
+> gider ve diskte korunmaz. Ziyaretçilere yalnızca uydurma (sentetik) CV yüklemelerini söyleyin;
+> `backend/tests/fixtures/` ve `backend/evals/cvs/` içindeki örnekler kullanılabilir.
+
+Gerçek kullanım için veriyi kalıcı tutan bir kurulum gerekir: `render.yaml`'da `plan: starter`
+yapıp bir `disk` ekleyin (ücretli) ya da Seçenek 2'yi kullanın.
 
 ## Seçenek 2: Docker çalıştırabilen herhangi bir sunucu
 

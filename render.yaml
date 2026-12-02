@@ -1,32 +1,36 @@
-# Render Blueprint: Render panelinde "New → Blueprint" ile bu repo seçilince servis kurulur.
-# Ayrıntılı adımlar: docs/CANLIYA-ALMA.md
+# Render Blueprint (ücretsiz demo): Render panelinde "New → Blueprint" ile bu repo seçilince
+# servis kurulur. Ayrıntılı adımlar: docs/CANLIYA-ALMA.md
+#
+# Ücretsiz planda kalıcı disk yoktur: veritabanı ve yüklenen CV'ler servis her uyuduğunda
+# (15 dk trafiksiz) ya da yeniden başladığında silinir. DEMO_MODE bu yüzden her açılışta
+# yönetici, demo hesabı ve demo ilanını yeniden kurar.
 services:
   - type: web
     name: kariyerai
     runtime: docker
     dockerfilePath: ./Dockerfile
-    # Kalıcı disk ücretsiz planda yok; disk olmadan DB ve CV'ler her dağıtımda silinir.
-    plan: starter
+    plan: free
     region: frankfurt
     healthCheckPath: /api/health
-    disk:
-      name: kariyerai-data
-      mountPath: /app/backend/data
-      sizeGB: 1
     envVars:
       - key: JWT_SECRET
         generateValue: true
       - key: COOKIE_SECURE
         value: "true"
-      # groq | gemini | gemini,groq — anahtarı aşağıya girin. Anahtarsız denemek için: fake
+      - key: DEMO_MODE
+        value: "true"
+      # groq (ücretsiz anahtar, kart gerekmez: console.groq.com) ya da anahtarsız deneme için fake
       - key: LLM_PROVIDER
         sync: false
       - key: GROQ_API_KEY
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      # İlk açılışta yönetici yoksa bu bilgilerle oluşturulur; sonra ADMIN_PASSWORD silinebilir.
+      # Yönetici hesabı: yalnızca sizde kalsın.
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      # Ziyaretçilerle paylaşacağınız İK uzmanı (recruiter) hesabı.
+      - key: DEMO_EMAIL
+        sync: false
+      - key: DEMO_PASSWORD
         sync: false

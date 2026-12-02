@@ -42,4 +42,4 @@ ENV DATABASE_URL=sqlite:///./data/kariyerai.db \
 EXPOSE 8000
 
 # Tek worker: LLM eşzamanlılık sınırı ve giriş sayacı süreç içi bellekte tutulur.
-CMD ["sh", "-c", "mkdir -p data/uploads && alembic upgrade head && python -m app.cli bootstrap-admin && exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers --workers 1"]
+CMD ["sh", "-c", "mkdir -p data/uploads && alembic upgrade head && python -m app.cli bootstrap-admin && python -m app.cli bootstrap-demo && exec uvicorn app.main:app --host 0.0.0.0 --port \"$PORT\" --proxy-headers --workers 1"]
