@@ -1,13 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getMe, login, logout } from "../api/auth.ts";
+import { getDemoAccount, getMe, login, logout } from "../api/auth.ts";
 
 export const authKeys = {
   me: ["auth", "me"] as const,
+  demo: ["auth", "demo"] as const,
 };
 
 export function useCurrentUser() {
   return useQuery({ queryKey: authKeys.me, queryFn: getMe, staleTime: Infinity });
+}
+
+export function useDemoAccount() {
+  return useQuery({ queryKey: authKeys.demo, queryFn: getDemoAccount, staleTime: Infinity });
 }
 
 export function useLogin() {

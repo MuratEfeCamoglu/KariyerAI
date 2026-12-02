@@ -10,6 +10,15 @@ alıntı** bulunur.
 > **Son kararı her zaman İK uzmanı verir.** Sistem yalnızca öneri sunar; kimseyi otomatik elemez
 > ve başvuru durumunu kendiliğinden değiştirmez.
 
+### 🌐 Canlı demo: [kariyerai-ul3i.onrender.com](https://kariyerai-ul3i.onrender.com)
+
+Demo hesabının e-posta ve şifresi giriş sayfasında yazar; **"Bilgileri forma doldur"** ile tek
+tıkla girebilirsiniz.
+
+- Site ücretsiz sunucuda çalışır: bir süre kimse girmezse uyur, ilk açılış ~1 dakika sürebilir.
+- Veriler düzenli olarak sıfırlanır. **Yalnızca uydurma (örnek) CV yükleyin**; örnekler
+  [`backend/tests/fixtures/`](backend/tests/fixtures/) klasöründe.
+
 <p align="center">
   <img src="docs/images/siralama.png" alt="Bir ilanın kriterleri ve puana göre sıralanmış aday listesi" width="900">
 </p>
@@ -23,6 +32,7 @@ alıntı** bulunur.
 - [Ekranlar](#ekranlar)
 - [Puan nasıl hesaplanır?](#puan-nasıl-hesaplanır)
 - [Hızlı başlangıç](#hızlı-başlangıç)
+- [Canlıya alma](#canlıya-alma)
 - [Yapay zekâ sağlayıcısı](#yapay-zekâ-sağlayıcısı)
 - [Gizlilik ve KVKK](#gizlilik-ve-kvkk)
 - [Ölçümler](#ölçümler)
@@ -170,6 +180,21 @@ kullanıcılarını **Kullanıcılar** sayfasından ekleyebilirsiniz.
 Varsayılan ayarda (`LLM_PROVIDER=fake`) uygulama **API anahtarı olmadan** çalışır. Bu sahte istemci
 gerçek bir ayrıştırıcı değildir; denemek ve test etmek içindir. Gerçek CV'ler için aşağıdaki
 sağlayıcılardan birini ayarlayın.
+
+---
+
+## Canlıya alma
+
+Canlı demo **https://kariyerai-ul3i.onrender.com** adresinde bu kurulumla çalışır.
+
+Uygulamayı başkalarının internetten kullanabileceği hâle getirmek için repo kökünde bir
+`Dockerfile` (arayüz + API tek imajda, tek adreste) ve Render için `render.yaml` bulunur.
+Render'ın ücretsiz planında (kart gerekmez) **New → Blueprint** ile repoyu seçip hesap bilgilerini
+girmek yeterlidir; HTTPS otomatik kurulur. Ücretsiz planda kalıcı disk olmadığından bu bir demo
+kurulumudur: veriler servis uyuyunca sıfırlanır ve her açılışta demo ilanı yeniden yüklenir.
+
+Adım adım anlatım, ortam değişkenleri ve canlıya almadan önceki KVKK kontrol listesi:
+**[docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md)**.
 
 ---
 

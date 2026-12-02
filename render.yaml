@@ -1,0 +1,36 @@
+# Render Blueprint (ücretsiz demo): Render panelinde "New → Blueprint" ile bu repo seçilince
+# servis kurulur. Ayrıntılı adımlar: docs/CANLIYA-ALMA.md
+#
+# Ücretsiz planda kalıcı disk yoktur: veritabanı ve yüklenen CV'ler servis her uyuduğunda
+# (15 dk trafiksiz) ya da yeniden başladığında silinir. DEMO_MODE bu yüzden her açılışta
+# yönetici, demo hesabı ve demo ilanını yeniden kurar.
+services:
+  - type: web
+    name: kariyerai
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: DEMO_MODE
+        value: "true"
+      # groq (ücretsiz anahtar, kart gerekmez: console.groq.com) ya da anahtarsız deneme için fake
+      - key: LLM_PROVIDER
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # Yönetici hesabı: yalnızca sizde kalsın.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Ziyaretçilerle paylaşılan İK uzmanı (recruiter) hesabı; giriş sayfasında herkese gösterilir.
+      - key: DEMO_EMAIL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false

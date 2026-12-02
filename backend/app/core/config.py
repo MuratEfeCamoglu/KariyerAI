@@ -34,11 +34,35 @@ class Settings(BaseSettings):
     upload_dir: Path = Path("./data/uploads")
     # HTTPS arkasında true: oturum cookie'si yalnızca HTTPS ile gönderilir (ISKELET V10).
     cookie_secure: bool = False
+    # Canlıda derlenmiş arayüz klasörü (frontend/dist); doluysa API ile aynı adresten sunulur.
+    # Geliştirmede boş bırakılır, arayüzü Vite sunar.
+    frontend_dist_dir: Path | None = None
+    # Herkese açık demo kurulumu: giriş sayfası DEMO_EMAIL/DEMO_PASSWORD'ü ziyaretçiye gösterir.
+    # Bu hesap yalnızca İK uzmanı rolündedir; yönetici bilgileri hiçbir zaman gösterilmez.
+    demo_mode: bool = False
+    demo_email: str | None = None
+    demo_password: str | None = None
 
-    @field_validator("llm_parse_provider", "llm_score_provider", mode="before")
+    @field_validator(
+        "llm_parse_provider",
+        "llm_score_provider",
+        "frontend_dist_dir",
+        "demo_email",
+        "demo_password",
+        mode="before",
+    )
     @classmethod
     def _empty_means_default(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value
+
+    @field_validator("llm_provider", "llm_parse_provider", "llm_score_provider", mode="before")
+    @classmethod
+    def _normalize_llm_provider(cls, value: object) -> object:
+        # Barındırma panellerine "Groq" ya da "gemini, groq" yazmak kolay; bu yüzden açılış
+        # başarısız olmamalı.
+        if isinstance(value, str):
+            return value.replace(" ", "").lower()
+        return value
 
     @field_validator("llm_provider", "llm_parse_provider", "llm_score_provider")
     @classmethod

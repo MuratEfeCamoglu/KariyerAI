@@ -14,6 +14,12 @@ export interface LoginRequest {
   password: string;
 }
 
+/** Herkese açık demo kurulumunda giriş sayfasında paylaşılan İK uzmanı hesabı. */
+export interface DemoAccount {
+  email: string;
+  password: string;
+}
+
 export interface UserCreate {
   email: string;
   full_name: string;

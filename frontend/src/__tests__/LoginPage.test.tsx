@@ -85,4 +85,38 @@ describe("LoginPage", () => {
       expect(screen.queryByRole("link", { name: /şifre/i })).not.toBeInTheDocument();
     });
   });
+
+  it("demo kurulumunda paylaşılan hesabı gösterir ve forma doldurur", async () => {
+    mockApi((_method, path) => {
+      if (path === "/auth/me") return jsonResponse(401, { detail: "Oturum açmanız gerekiyor" });
+      if (path === "/auth/demo") {
+        return jsonResponse(200, { email: "deneme@example.com", password: "deneme-sifre-1" });
+      }
+      return undefined;
+    });
+    renderRoute("/login");
+
+    const demo = await screen.findByRole("region", { name: "Demo hesabı" });
+    expect(demo).toHaveTextContent("deneme@example.com");
+    expect(demo).toHaveTextContent("deneme-sifre-1");
+
+    fireEvent.click(screen.getByRole("button", { name: "Bilgileri forma doldur" }));
+
+    expect(screen.getByLabelText("E-posta")).toHaveValue("deneme@example.com");
+    expect(screen.getByLabelText("Şifre")).toHaveValue("deneme-sifre-1");
+  });
+
+  it("demo kurulumu değilse demo kutusu görünmez", async () => {
+    mockApi((_method, path) => {
+      if (path === "/auth/me") return jsonResponse(401, { detail: "Oturum açmanız gerekiyor" });
+      return undefined;
+    });
+    renderRoute("/login");
+
+    await screen.findByRole("heading", { name: "Giriş yap" });
+
+    await waitFor(() => {
+      expect(screen.queryByText("Demo hesabı")).not.toBeInTheDocument();
+    });
+  });
 });

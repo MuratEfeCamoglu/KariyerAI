@@ -82,3 +82,9 @@ def test_gemini_model_accepts_list() -> None:
 def test_gemini_model_rejects_empty_or_duplicate(value: str) -> None:
     with pytest.raises(ValidationError, match="GEMINI_MODEL"):
         Settings.model_validate({"jwt_secret": "x" * 32, "gemini_model": value})
+
+
+def test_llm_provider_is_case_and_space_insensitive() -> None:
+    settings = Settings.model_validate({"jwt_secret": "x" * 48, "llm_provider": "Gemini, Groq"})
+
+    assert settings.llm_providers == ["gemini", "groq"]
